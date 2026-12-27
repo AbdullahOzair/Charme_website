@@ -168,13 +168,18 @@ export const cartService = {
 // Orders
 export const orderService = {
   create: (data) => api.post('/orders/', data),
-  getAll: () => api.get('/orders/'),
+  getAll: (page = 1) => api.get('/orders/', { params: { page } }),
+  recoverCheckout: (key) => api.get(`/orders/checkout/${key}/`),
   getById: (id) => api.get(`/orders/${id}/`),
   cancel: (id) => api.post(`/orders/${id}/cancel/`),
 };
 
 // Payments
 export const paymentService = {
+  startSafepay: (number) =>
+    api.post(`/payments/safepay/${encodeURIComponent(number)}/checkout/`),
+  safepayStatus: (number, signal) =>
+    api.get(`/payments/safepay/${encodeURIComponent(number)}/status/`, { signal }),
   // Stripe
   createStripePayment: (orderId) => api.post('/payments/stripe/', { order_id: orderId }),
   

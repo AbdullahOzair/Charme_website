@@ -16,9 +16,14 @@ class Payment(models.Model):
         PROCESSING = 'processing', 'Processing'
         SUCCEEDED = 'succeeded', 'Succeeded'
         FAILED = 'failed', 'Failed'
+        CANCELLED = 'cancelled', 'Cancelled'
+        EXPIRED = 'expired', 'Expired'
+        PARTIAL_REFUND = 'partial_refund', 'Partially refunded'
+        REVIEW = 'review', 'Needs reconciliation'
         REFUNDED = 'refunded', 'Refunded'
     
     class Method(models.TextChoices):
+        SAFEPAY = 'safepay', 'Safepay'
         STRIPE = 'stripe', 'Stripe (Card)'
         EASYPAISA = 'easypaisa', 'EasyPaisa'
         JAZZCASH = 'jazzcash', 'JazzCash'
@@ -43,6 +48,9 @@ class Payment(models.Model):
         default=Status.PENDING
     )
     
+    completed_at = models.DateTimeField(null=True, blank=True)
+    reconciliation_issue = models.CharField(max_length=160, blank=True)
+
     # Gateway-specific fields
     gateway_response = models.JSONField(default=dict, blank=True)
     redirect_url = models.URLField(blank=True)
@@ -73,3 +81,35 @@ class Payment(models.Model):
         super().save(*args, **kwargs)
 
 
+
+
+class PaymentAttempt(models.Model):
+    payment = models.ForeignKey(Payment, related_name='attempts', on_delete=models.PROTECT)
+    reference = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    tracker = models.CharField(max_length=100, null=True, unique=True)
+    charge_reference = models.CharField(max_length=100, null=True, unique=True)
+    status = models.CharField(max_length=20, choices=Payment.Status.choices, default=Payment.Status.PENDING)
+    gateway_state = models.CharField(max_length=60, blank=True)
+    failure_reason = models.CharField(max_length=160, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    initializing = models.BooleanField(default=False)
+    initialization_started_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-id']
+        indexes = [models.Index(fields=['status', 'verified_at'])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['payment'], condition=models.Q(initializing=True),
+                name='one_initializing_attempt_per_payment',
+            ),
+        ]
+
+
+class PaymentEvent(models.Model):
+    attempt = models.ForeignKey(PaymentAttempt, related_name='events', on_delete=models.PROTECT)
+    event_id = models.CharField(max_length=100, unique=True)
+    event_type = models.CharField(max_length=50)
+    received_at = models.DateTimeField(auto_now_add=True)

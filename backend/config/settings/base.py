@@ -240,6 +240,14 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 # Payment Gateway Settings
+# Safepay Payments 2.0. The gateway checks the environment and host before sending credentials.
+SAFEPAY_ENVIRONMENT = os.environ.get('SAFEPAY_ENVIRONMENT', 'sandbox')
+SAFEPAY_BASE_URL = os.environ.get('SAFEPAY_BASE_URL', 'https://sandbox.api.getsafepay.com')
+SAFEPAY_CURRENCY = os.environ.get('SAFEPAY_CURRENCY', 'PKR')
+SAFEPAY_API_KEY = os.environ.get('SAFEPAY_API_KEY', '')
+SAFEPAY_SECRET_KEY = os.environ.get('SAFEPAY_SECRET_KEY', '')
+SAFEPAY_WEBHOOK_SECRET = os.environ.get('SAFEPAY_WEBHOOK_SECRET', '')
+
 STRIPE_SECRET_KEY = os.environ.get('STRIPE_SECRET_KEY', '')
 STRIPE_PUBLISHABLE_KEY = os.environ.get('STRIPE_PUBLISHABLE_KEY', '')
 STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET', '')
@@ -318,7 +326,7 @@ LOGGING = {
         },
         'apps': {
             'handlers': ['console', 'file'],
-            'level': 'DEBUG',
+            'level': 'INFO',
             'propagate': False,
         },
     },

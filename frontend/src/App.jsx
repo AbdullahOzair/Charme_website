@@ -1,7 +1,7 @@
 /**
  * Main App Component with React Router
  */
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import useAuthStore from './stores/authStore';
 
 // Layout
@@ -14,6 +14,7 @@ import Shop from './pages/Shop';
 import ProductDetail from './pages/ProductDetail';
 import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
+import PaymentReturn from './pages/PaymentReturn';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
@@ -30,8 +31,10 @@ import NotFoundPage from './pages/NotFoundPage';
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated } = useAuthStore();
 
+  const location = useLocation();
+
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: { pathname: location.pathname } }} replace />;
   }
 
   return children;
@@ -64,6 +67,10 @@ function App() {
                 <Checkout />
               </ProtectedRoute>
             }
+          />
+          <Route
+            path="/payment/return/:orderNumber"
+            element={<ProtectedRoute><PaymentReturn /></ProtectedRoute>}
           />
           <Route
             path="/orders"

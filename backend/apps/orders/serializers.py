@@ -5,6 +5,8 @@ Serializers for Cart and Order.
 from rest_framework import serializers
 from .models import Cart, CartItem, Order, OrderItem
 from apps.products.models import Product
+from apps.payments.models import Payment
+from .pricing import price_lines
 
 
 # =============================================================================
@@ -19,7 +21,7 @@ def _resolve_design_details(design):
     from apps.accessories.models import Bead, Chain, Charm, Material, ColorPalette
     from decimal import Decimal
 
-    cfg = design.config_json or {}
+    cfg = design.config_json if isinstance(design.config_json, dict) else {}
     details = {}
 
     # Bracelet length
@@ -176,7 +178,7 @@ class CartItemSerializer(serializers.ModelSerializer):
         return str(obj.subtotal)
 
     def get_design_details(self, obj):
-        if obj.custom_design:
+        if obj.custom_design and not self.context.get('summary') and not self.context.get('unavailable'):
             return _resolve_design_details(obj.custom_design)
         return None
 
@@ -192,17 +194,31 @@ class CartSerializer(serializers.ModelSerializer):
         fields = ['id', 'items', 'total_items', 'total_price', 'updated_at']
 
     def get_items(self, obj):
-        items = obj.items.all()
-        return CartItemSerializer(items, many=True, context=self.context).data
+        try:
+            lines = price_lines(obj)
+        except serializers.ValidationError as exc:
+            # Keep unavailable items visible so customers can remove them.
+            self.availability_error = str(exc.detail[0])
+            self.context['unavailable'] = True
+            return CartItemSerializer(obj.items.select_related('product', 'custom_design'),
+                                      many=True, context=self.context).data
+        self.cart_total = sum(line.subtotal for line in lines)
+        return CartItemSerializer([line.item for line in lines], many=True, context=self.context).data
 
     def get_total_price(self, obj):
-        return str(sum(item.subtotal for item in obj.items.all()))
+        return str(getattr(self, 'cart_total', 0))
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if hasattr(self, 'availability_error'):
+            data['availability_error'] = self.availability_error
+        return data
 
 
 class AddToCartSerializer(serializers.Serializer):
     """Serializer for adding items to cart."""
-    product_id = serializers.IntegerField()
-    quantity = serializers.IntegerField(min_value=1, default=1)
+    product_id = serializers.IntegerField(min_value=1, max_value=2147483647)
+    quantity = serializers.IntegerField(min_value=1, max_value=100, default=1)
 
     def validate_product_id(self, value):
         try:
@@ -216,21 +232,13 @@ class AddToCartSerializer(serializers.Serializer):
 
 class AddCustomDesignToCartSerializer(serializers.Serializer):
     """Serializer for adding a saved custom design to cart."""
-    custom_design_id = serializers.IntegerField()
-    quantity = serializers.IntegerField(min_value=1, default=1)
-
-    def validate_custom_design_id(self, value):
-        from apps.customization.models import CustomDesign
-        try:
-            CustomDesign.objects.get(id=value)
-        except CustomDesign.DoesNotExist:
-            raise serializers.ValidationError("Custom design not found")
-        return value
+    custom_design_id = serializers.IntegerField(min_value=1, max_value=2147483647)
+    quantity = serializers.IntegerField(min_value=1, max_value=100, default=1)
 
 
 class UpdateCartItemSerializer(serializers.Serializer):
     """Serializer for updating cart item quantity."""
-    quantity = serializers.IntegerField(min_value=1)
+    quantity = serializers.IntegerField(min_value=1, max_value=100)
 
 
 # =============================================================================
@@ -243,7 +251,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OrderItem
-        fields = ['id', 'product_name', 'product_price', 'quantity', 'subtotal']
+        fields = ['id', 'product_name', 'product_price', 'quantity', 'subtotal', 'customization']
 
 
 class OrderSerializer(serializers.ModelSerializer):
@@ -252,12 +260,15 @@ class OrderSerializer(serializers.ModelSerializer):
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     payment_method = serializers.SerializerMethodField()
     payment_status = serializers.SerializerMethodField()
+    can_retry = serializers.SerializerMethodField()
+    requires_review = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
         fields = [
             'id', 'order_number', 'status', 'status_display',
-            'payment_method', 'payment_status',
+            'payment_method', 'payment_status', 'can_retry', 'requires_review',
+            'discount', 'coupon_code', 'reserved_until',
             'shipping_name', 'shipping_address', 'shipping_city', 'shipping_phone',
             'subtotal', 'shipping_cost', 'total',
             'notes', 'items', 'created_at'
@@ -265,23 +276,37 @@ class OrderSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'order_number', 'subtotal', 'total', 'created_at']
 
     def get_payment_method(self, obj):
-        try:
-            return obj.payment.method
-        except Exception:
-            return None
+        return obj.payment.method if hasattr(obj, 'payment') else None
 
     def get_payment_status(self, obj):
-        try:
-            return obj.payment.status
-        except Exception:
-            return None
+        return obj.payment.status if hasattr(obj, 'payment') else None
+
+    def get_requires_review(self, obj):
+        return bool(getattr(getattr(obj, 'payment', None), 'reconciliation_issue', ''))
+
+    def get_can_retry(self, obj):
+        payment = getattr(obj, 'payment', None)
+        return bool(payment and payment.method == Payment.Method.SAFEPAY
+                   and obj.status == Order.Status.PENDING and not payment.reconciliation_issue
+                   and payment.status in (Payment.Status.PENDING, Payment.Status.FAILED,
+                                          Payment.Status.CANCELLED, Payment.Status.EXPIRED))
 
 
 class CreateOrderSerializer(serializers.Serializer):
     """Serializer for creating order from cart."""
     shipping_name = serializers.CharField(max_length=100)
-    shipping_address = serializers.CharField()
+    shipping_address = serializers.CharField(max_length=255)
     shipping_city = serializers.CharField(max_length=100)
-    shipping_phone = serializers.CharField(max_length=20)
-    notes = serializers.CharField(required=False, allow_blank=True, default='')
-    coupon_code = serializers.CharField(required=False, allow_blank=True, default='')
+    shipping_phone = serializers.RegexField(r'^\+?[0-9][0-9 ()-]{6,19}$', max_length=20)
+    customer_email = serializers.EmailField(max_length=254)
+    notes = serializers.CharField(max_length=500, required=False, allow_blank=True, default='')
+    coupon_code = serializers.CharField(max_length=50, required=False, allow_blank=True, default='')
+    payment_method = serializers.ChoiceField(choices=[Payment.Method.COD, Payment.Method.SAFEPAY])
+    checkout_key = serializers.UUIDField()
+    quote_id = serializers.RegexField(r'^[a-f0-9]{64}$')
+    expected_total = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)
+
+    def validate_shipping_phone(self, value):
+        if not 7 <= sum(c.isdigit() for c in value) <= 15:
+            raise serializers.ValidationError('Enter a valid phone number.')
+        return value

@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
 from rest_framework import serializers
 
+from apps.orders.pricing import price_design
 from .models import JewelryCategory, Bracelet, CustomDesign
 
 User = get_user_model()
@@ -34,20 +35,29 @@ class BraceletSerializer(serializers.ModelSerializer):
         read_only_fields = ['id']
 
 
-class CustomDesignSerializer(serializers.ModelSerializer):
+class DesignPricingSerializer(serializers.ModelSerializer):
+    def validate(self, attrs):
+        if self.instance and (self.instance.status == CustomDesign.STATUS_ORDERED or self.instance.cart_items.exists()):
+            raise serializers.ValidationError('Save a new copy to change a design in your cart or orders.')
+        config = attrs.get('config_json', self.instance.config_json if self.instance else {})
+        attrs['total_price'], _, _ = price_design(config)
+        return attrs
+
+
+class CustomDesignSerializer(DesignPricingSerializer):
     user = UserMinimalSerializer(read_only=True)
 
     class Meta:
         model = CustomDesign
         fields = '__all__'
-        read_only_fields = ['id', 'user', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'user', 'created_at', 'updated_at', 'status', 'total_price']
 
     def create(self, validated_data):
         validated_data['user'] = self.context['request'].user
         return super().create(validated_data)
 
 
-class SaveDesignSerializer(serializers.ModelSerializer):
+class SaveDesignSerializer(DesignPricingSerializer):
     """
     Used exclusively by SaveDesignView.
     preview_image_base64 is write-only; the create() method decodes it and
@@ -63,6 +73,8 @@ class SaveDesignSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomDesign
         fields = ['name', 'config_json', 'total_price', 'preview_image_base64']
+
+        read_only_fields = ['total_price']
 
     def create(self, validated_data):
         raw_b64 = validated_data.pop('preview_image_base64', '') or ''

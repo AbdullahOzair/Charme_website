@@ -49,7 +49,7 @@ const useCartStore = create((set, get) => ({
       toast.success('Added to cart!');
       return { success: true };
     } catch (error) {
-      const errorMsg = error.response?.data?.error || 'Failed to add to cart';
+      const errorMsg = error.response?.data?.error?.message || 'Failed to add to cart';
       toast.error(errorMsg);
       return { success: false, error: errorMsg };
     }
@@ -62,7 +62,7 @@ const useCartStore = create((set, get) => ({
       await get().fetchCart();
       return { success: true };
     } catch (error) {
-      toast.error('Failed to update cart');
+      toast.error(error.response?.data?.error?.message || 'Failed to update cart');
       return { success: false };
     }
   },

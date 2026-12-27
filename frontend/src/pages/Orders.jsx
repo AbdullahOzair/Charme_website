@@ -5,48 +5,49 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Package, Clock, CheckCircle, XCircle, Truck, Eye } from 'lucide-react';
 import { orderService } from '../services/api';
+import { paymentLabel } from '../services/safepay';
 import toast from 'react-hot-toast';
 
 const Orders = () => {
   const [orders, setOrders] = useState([]);
+  const [page, setPage] = useState(1);
+  const [hasNext, setHasNext] = useState(false);
+  const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState(null);
 
   useEffect(() => {
     fetchOrders();
-  }, []);
+  }, [page]);
 
   const fetchOrders = async () => {
     try {
       setLoading(true);
-      const response = await orderService.getAll();
+      setError(false);
+      const response = await orderService.getAll(page);
       const data = response.data;
+      setHasNext(Boolean(data.next));
       setOrders(Array.isArray(data) ? data : (data?.results ?? []));
     } catch (error) {
-      console.error('Error fetching orders:', error);
+      setError(true);
       toast.error('Failed to load orders');
     } finally {
       setLoading(false);
     }
   };
 
-  // Derive a human-readable label from order + payment context
   const getStatusLabel = (order) => {
-    const { status, payment_method, payment_status } = order;
-    if (status === 'pending') {
-      if (payment_method === 'cod') return 'Confirmed — Pay on Delivery';
-      if (payment_status === 'pending') return 'Pending Payment';
-      return 'Confirmed';
+    if (order.status === 'pending') {
+      return order.payment_method === 'cod' ? 'Order placed' : 'Awaiting payment';
     }
-    if (status === 'paid') return 'Payment Confirmed';
-    const map = { processing: 'Processing', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
-    return map[status] ?? status.charAt(0).toUpperCase() + status.slice(1);
+    if (order.status === 'paid') return 'Awaiting fulfillment';
+    return order.status_display;
   };
 
   const getStatusIcon = (order) => {
     const { status, payment_method } = order;
     if (status === 'pending' && payment_method === 'cod')
-      return <CheckCircle className="w-5 h-5 text-green-600" />;
+      return <Package className="w-5 h-5 text-neutral-600" />;
     if (status === 'pending')
       return <Clock className="w-5 h-5 text-yellow-600" />;
     const icons = {
@@ -102,7 +103,7 @@ const Orders = () => {
       <div className="container-custom">
         {/* Header */}
         <div className="mb-8">
-          <h1 
+          <h1
             className="text-4xl md:text-5xl font-light text-neutral-900 mb-2"
             style={{ fontFamily: "'Cormorant Garamond', serif" }}
           >
@@ -112,7 +113,11 @@ const Orders = () => {
         </div>
 
         {/* Orders List */}
-        {orderList.length === 0 ? (
+        {error ? (
+          <div className="card p-6 text-center">
+            <button className="btn-outline" onClick={fetchOrders}>Retry loading orders</button>
+          </div>
+        ) : orderList.length === 0 ? (
           <div className="card p-12 text-center">
             <Package className="w-16 h-16 mx-auto text-neutral-400 mb-4" />
             <h3 className="text-xl font-medium text-neutral-900 mb-2">No Orders Yet</h3>
@@ -143,7 +148,8 @@ const Orders = () => {
                       <p className="text-sm text-neutral-600">
                         Placed on {formatDate(order.created_at)}
                       </p>
-                      <div className="flex items-center gap-2 mt-2">
+                      <p className="text-sm mt-2">{paymentLabel(order)}</p>
+                      <div className="flex flex-wrap items-center gap-2 mt-2">
                         <span className={`text-xs px-3 py-1 rounded-full font-medium ${getStatusColor(order)}`}>
                           {getStatusLabel(order)}
                         </span>
@@ -158,7 +164,7 @@ const Orders = () => {
                   <div className="text-right">
                     <p className="text-sm text-neutral-600 mb-1">Total Amount</p>
                     <p className="text-2xl font-semibold text-neutral-900">
-                      Rs. {Number(order.total).toLocaleString()}
+                      Rs. {Number(order.total).toLocaleString('en-PK', { minimumFractionDigits: 2 })}
                     </p>
                   </div>
                 </div>
@@ -190,18 +196,31 @@ const Orders = () => {
                       )}
                     </div>
 
-                    <button
-                      onClick={() => setSelectedOrder(order)}
-                      className="btn-outline text-sm"
-                    >
-                      <Eye className="w-4 h-4 mr-2" />
-                      View Details
-                    </button>
+                    <div className="flex flex-wrap justify-end gap-2">
+                      {order.can_retry && (
+                        <Link to={'/payment/return/' + order.order_number} className="btn-primary text-sm">
+                          Continue payment
+                        </Link>
+                      )}
+                      <button
+                        onClick={() => setSelectedOrder(order)}
+                        className="btn-outline text-sm"
+                      >
+                        <Eye className="w-4 h-4 mr-2" />
+                        View Details
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
             ))}
           </div>
+        )}
+        {(page > 1 || hasNext) && (
+          <nav aria-label="Order pages" className="flex justify-center gap-3 mt-6">
+            <button className="btn-outline" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+            <button className="btn-outline" disabled={!hasNext} onClick={() => setPage(page + 1)}>Next</button>
+          </nav>
         )}
       </div>
 
@@ -219,7 +238,7 @@ const Orders = () => {
               {/* Modal Header */}
               <div className="flex items-start justify-between mb-6">
                 <div>
-                  <h2 
+                  <h2
                     className="text-3xl font-light text-neutral-900 mb-2"
                     style={{ fontFamily: "'Cormorant Garamond', serif" }}
                   >
@@ -244,11 +263,7 @@ const Orders = () => {
                     <p className="text-lg font-medium text-neutral-900">
                       {getStatusLabel(selectedOrder)}
                     </p>
-                    {selectedOrder.payment_method && (
-                      <p className="text-xs text-neutral-500 mt-0.5 capitalize">
-                        Payment: {selectedOrder.payment_method === 'cod' ? 'Cash on Delivery' : selectedOrder.payment_method}
-                      </p>
-                    )}
+                    <p className="text-sm text-neutral-600 mt-1">{paymentLabel(selectedOrder)}</p>
                   </div>
                 </div>
               </div>
@@ -303,6 +318,12 @@ const Orders = () => {
                     <span className="text-neutral-600">Subtotal</span>
                     <span className="text-neutral-900">Rs. {Number(selectedOrder.subtotal).toLocaleString()}</span>
                   </div>
+                  {Number(selectedOrder.discount) > 0 && (
+                    <div className="flex justify-between text-green-700">
+                      <span>Discount</span>
+                      <span>−Rs. {selectedOrder.discount}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <span className="text-neutral-600">Shipping</span>
                     <span className="text-neutral-900">Rs. {Number(selectedOrder.shipping_cost).toLocaleString()}</span>
