@@ -172,7 +172,7 @@ function resolvePreset(beadMaterialType, transparency, colorHex) {
 class ModelErrorBoundary extends Component {
   state = { hasError: false };
   static getDerivedStateFromError() { return { hasError: true }; }
-  componentDidCatch(err) { console.warn('GLTF load failed:', err?.message ?? err); }
+  componentDidCatch() { this.props.onFailure?.(); }
   render() { return this.state.hasError ? this.props.fallback : this.props.children; }
 }
 
@@ -235,13 +235,14 @@ PhysicalBead.displayName = 'PhysicalBead';
 // it looks like the real bead (unlike an equirectangular map, which only
 // covers a band and shows the photo's background on the rest of the sphere).
 // Imperative TextureLoader — never throws inside React, never crashes the canvas.
-const TexturedBead = memo(({ textureUrl, fillColor, shape, isEditing, radius }) => {
+const TexturedBead = memo(({ textureUrl, fillColor, shape, isEditing, radius, onFailure }) => {
   const [texture, setTexture] = useState(null);
   const { invalidate }        = useThree();
 
   useEffect(() => {
     setTexture(null);
     let cancelled = false;
+    let ownedTexture;
 
     // Plain-texture fallback (no canvas crop) — used if the image is tainted.
     const loadPlain = () => {
@@ -255,11 +256,12 @@ const TexturedBead = memo(({ textureUrl, fillColor, shape, isEditing, radius }) 
           tex.repeat.set(MATCAP_FILL, MATCAP_FILL);
           tex.offset.set((1 - MATCAP_FILL) / 2, (1 - MATCAP_FILL) / 2);
           tex.needsUpdate = true;
+          ownedTexture = tex;
           setTexture(tex);
           invalidate();
         },
         undefined,
-        (err) => { if (!cancelled) console.warn('Texture load failed:', textureUrl, err?.message); },
+        (err) => { if (!cancelled) onFailure?.(); },
       );
     };
 
@@ -272,6 +274,7 @@ const TexturedBead = memo(({ textureUrl, fillColor, shape, isEditing, radius }) 
         tex.colorSpace = SRGBColorSpace;
         tex.wrapS = tex.wrapT = ClampToEdgeWrapping;
         tex.needsUpdate = true;
+        ownedTexture = tex;
         setTexture(tex);
         invalidate();
       } else {
@@ -281,8 +284,12 @@ const TexturedBead = memo(({ textureUrl, fillColor, shape, isEditing, radius }) 
     img.onerror = () => { if (!cancelled) loadPlain(); };
     img.src = textureUrl;
 
-    return () => { cancelled = true; };
-  }, [textureUrl, fillColor, invalidate]);
+    return () => {
+      cancelled = true;
+      img.onload = img.onerror = null;
+      ownedTexture?.dispose();
+    };
+  }, [textureUrl, fillColor, invalidate, onFailure]);
 
   if (!texture) {
     return (
@@ -327,6 +334,7 @@ const BeadMesh = memo(({
   beadMaterialType = 'glass',
   transparency     = 'translucent',
   onClick,
+  onFailure,
   isEditing,
   radius           = 0.35,
 }) => {
@@ -344,13 +352,14 @@ const BeadMesh = memo(({
   return (
     <group position={position} onClick={onClick} scale={isEditing ? 1.18 : 1}>
       {modelUrl ? (
-        <ModelErrorBoundary fallback={physicalFallback}>
+        <ModelErrorBoundary fallback={physicalFallback} onFailure={onFailure}>
           <Suspense fallback={physicalFallback}>
             <GLTFBeadInner modelUrl={modelUrl} />
           </Suspense>
         </ModelErrorBoundary>
       ) : textureUrl ? (
         <TexturedBead
+          onFailure={onFailure}
           textureUrl={textureUrl}
           fillColor={fillColor ?? color}
           shape={shape}

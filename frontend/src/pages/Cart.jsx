@@ -2,10 +2,11 @@
  * Cart Page
  */
 import { useEffect } from 'react';
+import OrderImage from '../components/OrderImage';
 import { Link, useNavigate } from 'react-router-dom';
 import useCartStore from '../stores/cartStore';
 import useAuthStore from '../stores/authStore';
-import { TrashIcon, MinusIcon, PlusIcon, SparklesIcon } from '@heroicons/react/24/outline';
+import { TrashIcon, MinusIcon, PlusIcon } from '@heroicons/react/24/outline';
 
 const Cart = () => {
   const navigate = useNavigate();
@@ -156,21 +157,13 @@ const RegularCartItem = ({ item, onQtyChange, onRemove }) => (
 // ─── Custom design cart item ──────────────────────────────────────────────────
 const CustomDesignCartItem = ({ item, onQtyChange, onRemove }) => {
   const d = item.design_details || {};
-  const fmt = (v) => Number(v).toLocaleString('en-PK');
+  const fmt = (v) => Number(v).toLocaleString('en-PK', { minimumFractionDigits: 2 });
 
   return (
     <div className="card p-6 border-l-4 border-l-rose-400">
-      <div className="flex gap-6">
+      <div className="flex flex-wrap gap-6">
         {/* Preview image */}
-        <div className="w-24 h-24 rounded-lg overflow-hidden bg-neutral-100 flex-shrink-0">
-          {item.product_image ? (
-            <img src={item.product_image} alt="Design preview" className="w-full h-full object-contain" />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center text-neutral-400">
-              <SparklesIcon className="w-8 h-8" />
-            </div>
-          )}
-        </div>
+        <OrderImage src={item.product_image} alt="Design preview" className="w-24 h-24 rounded-lg shrink-0" />
 
         <div className="flex-1 min-w-0">
           {/* Title */}
@@ -210,7 +203,7 @@ const CustomDesignCartItem = ({ item, onQtyChange, onRemove }) => {
             {d.material && (
               <div>
                 <span className="font-medium text-gray-700">Material: </span>
-                {d.material}
+                {d.material} · Rs. {fmt(d.material_price)}
               </div>
             )}
             {d.color?.name && (
@@ -261,6 +254,8 @@ const CustomDesignCartItem = ({ item, onQtyChange, onRemove }) => {
             </div>
           )}
 
+          <Link to="/saved-designs" state={{ editItem: item.id, designId: item.custom_design }}
+            className="inline-block mt-4 text-sm text-rose-800 underline">Edit design</Link>
           <button
             onClick={() => onRemove(item.id)}
             className="mt-4 text-red-600 hover:text-red-700 flex items-center gap-1 text-sm"
@@ -271,6 +266,7 @@ const CustomDesignCartItem = ({ item, onQtyChange, onRemove }) => {
 
         <div className="text-right flex-shrink-0">
           <p className="font-semibold text-lg">Rs. {fmt(item.subtotal)}</p>
+          <p className="text-xs">Rs. {fmt(item.product_price)} each</p>
           <div className="flex items-center justify-end gap-2 mt-2">
             <button aria-label="Decrease quantity" disabled={item.quantity <= 1}
               onClick={() => onQtyChange(item.id, item.quantity - 1)} className="p-1 border rounded-lg">

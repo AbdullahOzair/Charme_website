@@ -5,6 +5,7 @@ import { useRef, Suspense, Component, useEffect } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { useThree } from '@react-three/fiber';
 import {
+  useGLTF,
   PerspectiveCamera,
   OrbitControls,
   Environment,
@@ -40,9 +41,9 @@ const ViewInvalidator = ({ isHandView, viewerBackground }) => {
 };
 
 // ── Bracelet scene content ──────────────────────────────────────────────────
-const BraceletSceneContent = ({ controlsRef }) => {
+const BraceletSceneContent = ({ controlsRef, snapshot, onFailure }) => {
   // Freeze the camera while a charm is being dragged around the bracelet.
-  const draggingCharmId = useConfiguratorStore((s) => s.draggingCharmId);
+  const draggingCharmId = useConfiguratorStore((s) => snapshot ? null : s.draggingCharmId);
   return (
   <>
     <PerspectiveCamera key="bracelet-cam" makeDefault fov={42} position={[0, 2.5, 8]} />
@@ -73,7 +74,7 @@ const BraceletSceneContent = ({ controlsRef }) => {
     <pointLight position={[0, 7, 0]}   intensity={1.2} color="#ffffff" decay={2} />
     <pointLight position={[0, -3, 5]}  intensity={0.35} color="#ffe8d0" decay={2} />
 
-    <BraceletScene />
+    <BraceletScene snapshot={snapshot} onFailure={onFailure} />
 
     {/* Environment loads an HDR from a CDN. If that fetch fails it must NOT
         blank the whole canvas — the boundary drops the env map and the scene
@@ -84,7 +85,7 @@ const BraceletSceneContent = ({ controlsRef }) => {
       </Suspense>
     </EnvBoundary>
 
-    <ViewerControls controlsRef={controlsRef} />
+    {!snapshot && <ViewerControls controlsRef={controlsRef} />}
   </>
   );
 };
@@ -147,9 +148,13 @@ class EnvBoundary extends Component {
 class CanvasErrorBoundary extends Component {
   state = { hasError: false };
   static getDerivedStateFromError() { return { hasError: true }; }
-  componentDidCatch(err, info) { console.error('3D viewer crashed:', err, info?.componentStack ?? ''); }
+  componentDidCatch(err, info) {
+    if (this.props.onFailure) this.props.onFailure();
+    else console.error('3D viewer crashed:', err, info?.componentStack ?? '');
+  }
   render() {
     if (this.state.hasError) {
+      if (this.props.onFailure) return null;
       return (
         <div className="w-full h-full flex items-center justify-center bg-[#0d0d1a]">
           <div className="text-center text-gray-400 text-sm space-y-3">
@@ -169,13 +174,34 @@ class CanvasErrorBoundary extends Component {
 }
 
 // ── JewelryViewer ───────────────────────────────────────────────────────────
-const JewelryViewer = () => {
+// Private order model URLs are exclusive to the admin viewer. Keep the shared
+// storefront cache intact and release each distinct order model once on unmount.
+function OrderModelLease({ url }) {
+  const model = useGLTF(url);
+  useEffect(() => () => {
+    const resources = new Set();
+    model.scene.traverse(node => {
+      if (node.geometry) resources.add(node.geometry);
+      for (const material of [node.material].flat().filter(Boolean)) {
+        resources.add(material);
+        for (const value of Object.values(material)) {
+          if (value?.isTexture) resources.add(value);
+        }
+      }
+    });
+    useGLTF.clear(url);
+    resources.forEach(resource => resource.dispose());
+  }, [model, url]);
+  return null;
+}
+
+const JewelryViewer = ({ snapshot, onFailure }) => {
   const controlsRef = useRef();
 
-  const isHandViewActive = useConfiguratorStore((s) => s.isHandViewActive);
-  const selectedBeads    = useConfiguratorStore((s) => s.selectedBeads);
-  const selectedChain    = useConfiguratorStore((s) => s.selectedChain);
-  const selectedCharms   = useConfiguratorStore((s) => s.selectedCharms);
+  const isHandViewActive = useConfiguratorStore((s) => !snapshot && s.isHandViewActive);
+  const selectedBeads    = useConfiguratorStore((s) => snapshot ? snapshot.selectedBeads : s.selectedBeads);
+  const selectedChain    = useConfiguratorStore((s) => snapshot ? snapshot.selectedChain : s.selectedChain);
+  const selectedCharms   = useConfiguratorStore((s) => snapshot ? snapshot.selectedCharms : s.selectedCharms);
 
   const modelUrls = [
     ...selectedBeads.map((b) => b.model_file).filter(Boolean),
@@ -183,10 +209,10 @@ const JewelryViewer = () => {
     ...selectedCharms.map((c) => c.model_file).filter(Boolean),
   ].filter(Boolean);
 
-  useGLTFPreload(modelUrls);
+  useGLTFPreload(snapshot ? [] : modelUrls);
 
   return (
-    <CanvasErrorBoundary>
+    <CanvasErrorBoundary onFailure={onFailure}>
       <Canvas
         shadows
         className="w-full h-full"
@@ -194,15 +220,23 @@ const JewelryViewer = () => {
         gl={{
           antialias: true,
           alpha: false,
-          preserveDrawingBuffer: true,
+          preserveDrawingBuffer: !snapshot,
           powerPreference: 'high-performance',
           toneMapping: ACESFilmicToneMapping,
           toneMappingExposure: 1.0,
         }}
-        dpr={[1, 2]}
+        dpr={snapshot ? [1, 1.5] : [1, 2]}
         performance={{ min: 0.5 }}
       >
-        <SceneContent controlsRef={controlsRef} isHandView={isHandViewActive} />
+        {snapshot ? (
+          <>
+            <color attach="background" args={['#f0ede8']} />
+            <BraceletSceneContent controlsRef={controlsRef} snapshot={snapshot} onFailure={onFailure} />
+            {[...new Set(modelUrls)].map(url => (
+              <Suspense key={url} fallback={null}><OrderModelLease url={url} /></Suspense>
+            ))}
+          </>
+        ) : <SceneContent controlsRef={controlsRef} isHandView={isHandViewActive} />}
       </Canvas>
     </CanvasErrorBoundary>
   );

@@ -14,6 +14,7 @@ from apps.core.models import StoreSettings
 from apps.customization.models import JewelryCategory
 from apps.products.models import Product
 from .models import Order
+from .snapshots import visual, freeze, finalize
 
 STOCK = {'product': Product, 'bead': Bead, 'chain': Chain, 'charm': Charm}
 ZERO = Decimal('0.00')
@@ -80,15 +81,17 @@ def catalog(model, ids, lock):
     if not ids:
         return {}
     rows = model.objects.filter(pk__in=ids, is_active=True).order_by('pk')
+    if model in (Bead, Chain, Charm):
+        rows = rows.select_related('color', 'material')
     if lock:
-        rows = rows.select_for_update()
+        rows = rows.select_for_update(of=('self',))
     records = {row.pk: row for row in rows}
     if len(records) != len(set(ids)):
         raise ValidationError('An item is no longer available. Please review your cart or bracelet.')
     return records
 
 
-def price_design(config, lock=False):
+def price_design(config, lock=False, capture=False):
     config = selections(config)
     counts = {
         'bead': Counter(config['selectedBeads']),
@@ -98,8 +101,10 @@ def price_design(config, lock=False):
     total = ZERO
     components = []
     inventory = {}
+    assets = {}
     for kind, quantities in counts.items():
         records = catalog(STOCK[kind], quantities, lock)
+        assets[kind] = records
         for pk, count in quantities.items():
             record = records[pk]
             if record.stock < count or record.price < 0:
@@ -107,7 +112,7 @@ def price_design(config, lock=False):
             total += record.price * count
             inventory[f'{kind}:{pk}'] = count
             components.append({'kind': kind, 'id': pk, 'name': record.name,
-                               'quantity': count, 'price': str(record.price)})
+                               'quantity': count, 'price': str(record.price), 'visual': visual(record, kind)})
     for field, model in [('selectedMaterial', Material), ('selectedColor', ColorPalette),
                          ('category', JewelryCategory)]:
         pk = config[field]
@@ -115,10 +120,14 @@ def price_design(config, lock=False):
             option = catalog(model, [pk], lock)[pk]
             adjustment = option.price_modifier if model is Material else ZERO
             total += adjustment
-            components.append({'kind': field, 'id': pk, 'name': option.name, 'price': str(adjustment)})
+            part = {'kind': field, 'id': pk, 'name': option.name, 'price': str(adjustment)}
+            if model is ColorPalette:
+                part['hex_code'] = option.hex_code
+            components.append(part)
     variants = {c['variantId'] for c in config['selectedCharms'] if c['variantId']}
+    by_id = {}
     if variants:
-        options = CharmVariant.objects.filter(pk__in=variants)
+        options = CharmVariant.objects.filter(pk__in=variants).select_related('charm')
         if lock:
             options = options.select_for_update()
         by_id = {v.pk: v for v in options}
@@ -131,7 +140,10 @@ def price_design(config, lock=False):
                 charm['variantHex'] = variant.color_hex
     if total < ZERO or total > MAX_AMOUNT:
         invalid_design()
-    return total, {'config': config, 'components': components}, inventory
+    snapshot = {'config': config, 'components': components}
+    if capture:
+        freeze(snapshot, assets, by_id)
+    return total, snapshot, inventory
 
 
 @dataclass
@@ -166,8 +178,19 @@ def price_lines(cart, lock=False):
             design = item.custom_design
             if design.user_id != cart.user_id:
                 invalid_design()
-            price, snapshot, inventory = price_design(design.config_json, lock)
-            snapshot.update({'design_id': design.pk, 'name': design.name})
+            frozen = item.snapshot or design.snapshot
+            price, current, inventory = price_design(frozen.get('config', design.config_json), lock)
+            if frozen:
+                # Only the prices and availability are live. Preserve the original names and visuals.
+                prices = {(part['kind'], part['id']): part['price'] for part in current['components']}
+                snapshot = {**frozen, 'components': [
+                    {**part, 'price': prices[part['kind'], part['id']]} for part in frozen['components']
+                ]}
+            else:
+                snapshot = current
+            snapshot.update({'design_id': design.pk, 'name': frozen.get('name', design.name)})
+            snapshot = finalize(snapshot, item.quantity, price, frozen.get('preview', design.preview_key))
+            item.custom_snapshot = snapshot
             design.total_price = price
         if price < ZERO:
             raise ValidationError('This item has an invalid price. Please contact the store.')

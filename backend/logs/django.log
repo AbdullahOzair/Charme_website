@@ -20016,3 +20016,547 @@ WARNING 2026-12-27 19:25:43,298 log 15924 29992 Bad Request: /api/v1/catalog/
 WARNING 2026-12-27 19:25:43,315 log 15924 29992 Unauthorized: /api/v1/orders/
 WARNING 2026-12-27 19:25:43,322 log 15924 29992 Unauthorized: /api/v1/auth/profile/
 WARNING 2026-12-27 19:25:43,323 log 15924 29992 Unauthorized: /api/v1/payments/safepay/capabilities/
+WARNING 2026-12-28 01:24:58,718 log 24448 27480 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:24:58,723 log 24448 27480 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:24:58,728 log 24448 27480 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:24:59,381 log 24448 27480 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:25:00,034 log 24448 27480 Bad Request: /api/v1/auth/register/
+WARNING 2026-12-28 01:25:00,040 log 24448 27480 Conflict: /api/v1/auth/google/
+WARNING 2026-12-28 01:25:00,046 log 24448 27480 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:25:00,049 log 24448 27480 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:25:00,053 log 24448 27480 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:25:00,055 log 24448 27480 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:25:00,057 log 24448 27480 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:25:00,058 log 24448 27480 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:25:00,059 log 24448 27480 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:25:00,061 log 24448 27480 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:25:00,063 log 24448 27480 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:25:00,066 log 24448 27480 Bad Request: /api/v1/auth/google/
+ERROR 2026-12-28 01:25:00,069 log 24448 27480 Service Unavailable: /api/v1/auth/google/
+WARNING 2026-12-28 01:25:00,796 log 24448 27480 Conflict: /api/v1/auth/google/
+WARNING 2026-12-28 01:25:01,501 log 24448 27480 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:25:02,899 log 24448 27480 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:25:02,915 log 24448 27480 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:25:02,919 log 24448 27480 Forbidden: /api/v1/auth/google/nonce/
+WARNING 2026-12-28 01:25:02,920 log 24448 27480 Forbidden: /api/v1/auth/google/
+ERROR 2026-12-28 01:25:02,922 log 24448 27480 Service Unavailable: /api/v1/auth/google/nonce/
+WARNING 2026-12-28 01:25:02,950 log 24448 27480 Unauthorized: /api/v1/auth/token/refresh/
+WARNING 2026-12-28 01:25:05,538 log 24448 27480 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:25:05,549 log 24448 27480 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:25:05,551 log 24448 27480 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:25:05,553 log 24448 27480 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:25:05,555 log 24448 27480 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:25:05,557 log 24448 27480 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:25:05,559 log 24448 27480 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:25:05,572 log 24448 27480 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:25:05,580 log 24448 27480 Conflict: /api/v1/orders/
+WARNING 2026-12-28 01:25:05,588 log 24448 27480 Conflict: /api/v1/orders/
+WARNING 2026-12-28 01:25:05,597 log 24448 27480 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:25:05,640 log 24448 27480 Conflict: /api/v1/orders/
+WARNING 2026-12-28 01:25:05,657 log 24448 27480 Bad Request: /api/v1/cart/apply-coupon/
+WARNING 2026-12-28 01:25:05,664 log 24448 27480 Bad Request: /api/v1/cart/summary/
+WARNING 2026-12-28 01:25:05,667 log 24448 27480 Bad Request: /api/v1/cart/
+WARNING 2026-12-28 01:25:05,674 log 24448 27480 Bad Request: /api/v1/cart/summary/
+WARNING 2026-12-28 01:25:05,780 log 24448 27480 Bad Request: /api/v1/cart/items/2/
+WARNING 2026-12-28 01:25:05,930 log 24448 27480 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:25:05,933 log 24448 27480 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:25:05,935 log 24448 27480 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:25:05,938 log 24448 27480 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:25:05,942 log 24448 27480 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:25:05,944 log 24448 27480 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:25:05,958 log 24448 27480 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:25:05,966 log 24448 27480 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:25:05,974 log 24448 27480 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:25:05,984 log 24448 27480 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:25:05,994 log 24448 27480 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:25:06,022 log 24448 27480 Not Found: /api/v1/payments/safepay/CHR-20261227-1XDG76/checkout/
+WARNING 2026-12-28 01:25:06,025 log 24448 27480 Not Found: /api/v1/payments/safepay/CHR-20261227-1XDG76/status/
+WARNING 2026-12-28 01:25:06,028 log 24448 27480 Not Found: /api/v1/payments/verify/1/
+WARNING 2026-12-28 01:25:06,029 log 24448 27480 Gone: /api/v1/payments/jazzcash/callback/
+WARNING 2026-12-28 01:25:06,030 log 24448 27480 Gone: /api/v1/payments/easypaisa/callback/
+WARNING 2026-12-28 01:25:06,045 log 24448 27480 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:25:06,052 log 24448 27480 Bad Request: /api/v1/orders/
+ERROR 2026-12-28 01:25:06,096 log 24448 27480 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-FQHHFR/checkout/
+ERROR 2026-12-28 01:25:06,107 log 24448 27480 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-FQHHFR/checkout/
+ERROR 2026-12-28 01:25:06,118 log 24448 27480 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-FQHHFR/checkout/
+ERROR 2026-12-28 01:25:06,135 log 24448 27480 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-FQHHFR/checkout/
+WARNING 2026-12-28 01:25:06,175 log 24448 27480 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:25:06,177 log 24448 27480 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:25:06,182 log 24448 27480 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:25:06,186 log 24448 27480 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:25:06,191 log 24448 27480 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:25:06,195 log 24448 27480 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:25:06,199 log 24448 27480 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:25:06,203 log 24448 27480 Not Found: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:25:06,205 log 24448 27480 Bad Request: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 01:25:06,327 log 24448 27480 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-UQ4XPM/checkout/
+WARNING 2026-12-28 01:25:06,556 log 24448 27480 Conflict: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:25:06,564 log 24448 27480 Conflict: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 01:25:06,607 log 24448 27480 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-WSXN9N/checkout/
+WARNING 2026-12-28 01:25:06,640 log 24448 27480 Bad Request: /api/v1/payments/safepay/CHR-20261227-MFDZFJ/checkout/
+ERROR 2026-12-28 01:25:06,833 log 24448 27480 Service Unavailable: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:25:06,877 log 24448 27480 Conflict: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 01:25:07,029 log 24448 27480 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-5ANB6Q/checkout/
+ERROR 2026-12-28 01:25:07,070 log 24448 27480 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-QY0I4G/checkout/
+WARNING 2026-12-28 01:25:07,092 log 24448 27480 Not Found: /api/v1/catalog/products/hidden/
+WARNING 2026-12-28 01:25:07,093 log 24448 27480 Bad Request: /api/v1/catalog/
+WARNING 2026-12-28 01:25:07,111 log 24448 27480 Unauthorized: /api/v1/orders/
+WARNING 2026-12-28 01:25:07,119 log 24448 27480 Unauthorized: /api/v1/auth/profile/
+WARNING 2026-12-28 01:25:07,120 log 24448 27480 Unauthorized: /api/v1/payments/safepay/capabilities/
+WARNING 2026-12-28 01:26:29,494 log 22712 13820 Forbidden (Permission denied): /admin/orders/order/item/1/media/0.webp
+Traceback (most recent call last):
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\utils\decorators.py", line 134, in _wrapper_view
+    response = view_func(request, *args, **kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\views\decorators\cache.py", line 62, in _wrapper_view_func
+    response = view_func(request, *args, **kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\contrib\admin\sites.py", line 242, in inner
+    return view(request, *args, **kwargs)
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\admin.py", line 70, in item_media
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+ERROR 2026-12-28 01:26:29,691 log 22712 13820 Internal Server Error: /admin/orders/order/1/change/
+Traceback (most recent call last):
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\core\handlers\base.py", line 220, in _get_response
+    response = response.render()
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\template\response.py", line 114, in render
+    self.content = self.rendered_content
+                   ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\template\response.py", line 92, in rendered_content
+    return template.render(context, self._request)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\template\backends\django.py", line 61, in render
+    return self.template.render(context)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\template\base.py", line 175, in render
+    return self._render(context)
+           ~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\test\utils.py", line 112, in instrumented_test_render
+    return self.nodelist.render(context)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\template\base.py", line 1005, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\template\base.py", line 966, in render_annotated
+    return self.render(context)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\template\loader_tags.py", line 157, in render
+    return compiled_parent._render(context)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\test\utils.py", line 112, in instrumented_test_render
+    return self.nodelist.render(context)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\template\base.py", line 1005, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\template\base.py", line 966, in render_annotated
+    return self.render(context)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\template\loader_tags.py", line 157, in render
+    return compiled_parent._render(context)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\test\utils.py", line 112, in instrumented_test_render
+    return self.nodelist.render(context)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\template\base.py", line 1005, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\template\base.py", line 966, in render_annotated
+    return self.render(context)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\template\loader_tags.py", line 63, in render
+    result = block.nodelist.render(context)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\template\base.py", line 1005, in render
+    return SafeString("".join([node.render_annotated(context) for node in self]))
+                               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\template\base.py", line 966, in render_annotated
+    return self.render(context)
+           ~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\templatetags\static.py", line 116, in render
+    url = self.url(context)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\templatetags\static.py", line 113, in url
+    return self.handle_simple(path)
+           ~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\templatetags\static.py", line 129, in handle_simple
+    return staticfiles_storage.url(path)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\contrib\staticfiles\storage.py", line 203, in url
+    return self._url(self.stored_name, name, force)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\contrib\staticfiles\storage.py", line 182, in _url
+    hashed_name = hashed_name_func(*args)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\contrib\staticfiles\storage.py", line 513, in stored_name
+    raise ValueError(
+        "Missing staticfiles manifest entry for '%s'" % clean_name
+    )
+ValueError: Missing staticfiles manifest entry for 'admin/css/base.css'
+WARNING 2026-12-28 01:26:30,454 log 22712 13820 Not Found: /api/v1/orders/images/1/
+WARNING 2026-12-28 01:26:30,458 log 22712 13820 Not Found: /api/v1/orders/CHR-20261227-E5UWH8/
+WARNING 2026-12-28 01:26:30,461 log 22712 13820 Not Found: /api/v1/customization/previews/1/
+WARNING 2026-12-28 01:26:30,513 log 22712 13820 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:26:30,593 log 22712 13820 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:26:30,678 log 22712 13820 Not Found: /api/v1/customization/previews/1/
+WARNING 2026-12-28 01:26:30,681 log 22712 13820 Not Found: /api/v1/cart/custom/
+WARNING 2026-12-28 01:26:30,716 log 22712 13820 Bad Request: /api/v1/customization/designs/1/
+WARNING 2026-12-28 01:26:50,742 log 25480 10344 Forbidden (Permission denied): /admin/orders/order/item/1/media/0.webp
+Traceback (most recent call last):
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\utils\decorators.py", line 134, in _wrapper_view
+    response = view_func(request, *args, **kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\views\decorators\cache.py", line 62, in _wrapper_view_func
+    response = view_func(request, *args, **kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\contrib\admin\sites.py", line 242, in inner
+    return view(request, *args, **kwargs)
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\admin.py", line 70, in item_media
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+WARNING 2026-12-28 01:26:51,006 log 25480 10344 Not Found: /admin/orders/order/item/1/media/99.webp
+WARNING 2026-12-28 01:26:51,436 log 25480 10344 Not Found: /api/v1/orders/images/1/
+WARNING 2026-12-28 01:26:51,439 log 25480 10344 Not Found: /api/v1/orders/CHR-20261227-D9VJOZ/
+WARNING 2026-12-28 01:26:51,441 log 25480 10344 Not Found: /api/v1/customization/previews/1/
+WARNING 2026-12-28 01:26:51,486 log 25480 10344 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:26:51,551 log 25480 10344 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:26:51,652 log 25480 10344 Not Found: /api/v1/customization/previews/1/
+WARNING 2026-12-28 01:26:51,655 log 25480 10344 Not Found: /api/v1/cart/custom/
+WARNING 2026-12-28 01:26:51,673 log 25480 10344 Bad Request: /api/v1/customization/designs/1/
+WARNING 2026-12-28 01:28:11,235 log 16752 18752 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:11,239 log 16752 18752 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:11,245 log 16752 18752 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:11,766 log 16752 18752 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:12,518 log 16752 18752 Bad Request: /api/v1/auth/register/
+WARNING 2026-12-28 01:28:12,523 log 16752 18752 Conflict: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:12,528 log 16752 18752 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:12,531 log 16752 18752 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:12,536 log 16752 18752 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:12,538 log 16752 18752 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:12,539 log 16752 18752 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:12,541 log 16752 18752 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:12,542 log 16752 18752 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:12,544 log 16752 18752 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:12,549 log 16752 18752 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:12,553 log 16752 18752 Bad Request: /api/v1/auth/google/
+ERROR 2026-12-28 01:28:12,555 log 16752 18752 Service Unavailable: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:13,071 log 16752 18752 Conflict: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:13,776 log 16752 18752 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:15,639 log 16752 18752 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:15,649 log 16752 18752 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:28:15,651 log 16752 18752 Forbidden: /api/v1/auth/google/nonce/
+WARNING 2026-12-28 01:28:15,652 log 16752 18752 Forbidden: /api/v1/auth/google/
+ERROR 2026-12-28 01:28:15,653 log 16752 18752 Service Unavailable: /api/v1/auth/google/nonce/
+WARNING 2026-12-28 01:28:15,671 log 16752 18752 Unauthorized: /api/v1/auth/token/refresh/
+WARNING 2026-12-28 01:28:19,124 log 16752 18752 Forbidden (Permission denied): /admin/orders/order/item/1/media/0.webp
+Traceback (most recent call last):
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\utils\decorators.py", line 134, in _wrapper_view
+    response = view_func(request, *args, **kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\views\decorators\cache.py", line 62, in _wrapper_view_func
+    response = view_func(request, *args, **kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\contrib\admin\sites.py", line 242, in inner
+    return view(request, *args, **kwargs)
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\admin.py", line 70, in item_media
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+WARNING 2026-12-28 01:28:19,198 log 16752 18752 Not Found: /admin/orders/order/item/1/media/99.webp
+WARNING 2026-12-28 01:28:19,527 log 16752 18752 Not Found: /api/v1/orders/images/1/
+WARNING 2026-12-28 01:28:19,529 log 16752 18752 Not Found: /api/v1/orders/CHR-20261227-518MAF/
+WARNING 2026-12-28 01:28:19,531 log 16752 18752 Not Found: /api/v1/customization/previews/1/
+WARNING 2026-12-28 01:28:19,565 log 16752 18752 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:28:19,617 log 16752 18752 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:28:19,692 log 16752 18752 Not Found: /api/v1/customization/previews/1/
+WARNING 2026-12-28 01:28:19,694 log 16752 18752 Not Found: /api/v1/cart/custom/
+WARNING 2026-12-28 01:28:19,711 log 16752 18752 Bad Request: /api/v1/customization/designs/1/
+WARNING 2026-12-28 01:28:19,743 log 16752 18752 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:28:19,761 log 16752 18752 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:28:19,764 log 16752 18752 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:28:19,767 log 16752 18752 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:28:19,771 log 16752 18752 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:28:19,773 log 16752 18752 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:28:19,777 log 16752 18752 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:28:19,788 log 16752 18752 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:28:19,799 log 16752 18752 Conflict: /api/v1/orders/
+WARNING 2026-12-28 01:28:19,815 log 16752 18752 Conflict: /api/v1/orders/
+WARNING 2026-12-28 01:28:19,822 log 16752 18752 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:28:19,859 log 16752 18752 Conflict: /api/v1/orders/
+WARNING 2026-12-28 01:28:19,878 log 16752 18752 Bad Request: /api/v1/cart/apply-coupon/
+WARNING 2026-12-28 01:28:19,883 log 16752 18752 Bad Request: /api/v1/cart/summary/
+WARNING 2026-12-28 01:28:19,886 log 16752 18752 Bad Request: /api/v1/cart/
+WARNING 2026-12-28 01:28:19,897 log 16752 18752 Bad Request: /api/v1/cart/summary/
+WARNING 2026-12-28 01:28:20,070 log 16752 18752 Bad Request: /api/v1/cart/items/2/
+WARNING 2026-12-28 01:28:20,191 log 16752 18752 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:28:20,194 log 16752 18752 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:28:20,197 log 16752 18752 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:28:20,201 log 16752 18752 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:28:20,205 log 16752 18752 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:28:20,207 log 16752 18752 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:28:20,218 log 16752 18752 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:28:20,227 log 16752 18752 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:28:20,241 log 16752 18752 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:28:20,254 log 16752 18752 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:28:20,264 log 16752 18752 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:28:20,300 log 16752 18752 Not Found: /api/v1/payments/safepay/CHR-20261227-7HWBJG/checkout/
+WARNING 2026-12-28 01:28:20,307 log 16752 18752 Not Found: /api/v1/payments/safepay/CHR-20261227-7HWBJG/status/
+WARNING 2026-12-28 01:28:20,310 log 16752 18752 Not Found: /api/v1/payments/verify/1/
+WARNING 2026-12-28 01:28:20,311 log 16752 18752 Gone: /api/v1/payments/jazzcash/callback/
+WARNING 2026-12-28 01:28:20,312 log 16752 18752 Gone: /api/v1/payments/easypaisa/callback/
+WARNING 2026-12-28 01:28:20,338 log 16752 18752 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:28:20,354 log 16752 18752 Bad Request: /api/v1/orders/
+ERROR 2026-12-28 01:28:20,437 log 16752 18752 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-XKARNR/checkout/
+ERROR 2026-12-28 01:28:20,462 log 16752 18752 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-XKARNR/checkout/
+ERROR 2026-12-28 01:28:20,487 log 16752 18752 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-XKARNR/checkout/
+ERROR 2026-12-28 01:28:20,499 log 16752 18752 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-XKARNR/checkout/
+WARNING 2026-12-28 01:28:20,562 log 16752 18752 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:28:20,564 log 16752 18752 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:28:20,573 log 16752 18752 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:28:20,581 log 16752 18752 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:28:20,586 log 16752 18752 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:28:20,589 log 16752 18752 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:28:20,594 log 16752 18752 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:28:20,604 log 16752 18752 Not Found: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:28:20,607 log 16752 18752 Bad Request: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 01:28:20,827 log 16752 18752 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-X44YW8/checkout/
+WARNING 2026-12-28 01:28:21,260 log 16752 18752 Conflict: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:28:21,278 log 16752 18752 Conflict: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 01:28:21,410 log 16752 18752 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-MXQMKY/checkout/
+WARNING 2026-12-28 01:28:21,553 log 16752 18752 Bad Request: /api/v1/payments/safepay/CHR-20261227-39ACZK/checkout/
+ERROR 2026-12-28 01:28:22,093 log 16752 18752 Service Unavailable: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:28:22,132 log 16752 18752 Conflict: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 01:28:22,261 log 16752 18752 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-S3Y635/checkout/
+ERROR 2026-12-28 01:28:22,297 log 16752 18752 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-3TKW7H/checkout/
+WARNING 2026-12-28 01:28:22,319 log 16752 18752 Not Found: /api/v1/catalog/products/hidden/
+WARNING 2026-12-28 01:28:22,320 log 16752 18752 Bad Request: /api/v1/catalog/
+WARNING 2026-12-28 01:28:22,337 log 16752 18752 Unauthorized: /api/v1/orders/
+WARNING 2026-12-28 01:28:22,343 log 16752 18752 Unauthorized: /api/v1/auth/profile/
+WARNING 2026-12-28 01:28:22,344 log 16752 18752 Unauthorized: /api/v1/payments/safepay/capabilities/
+WARNING 2026-12-28 01:30:48,383 log 18520 7892 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:48,387 log 18520 7892 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:48,393 log 18520 7892 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:48,933 log 18520 7892 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:49,481 log 18520 7892 Bad Request: /api/v1/auth/register/
+WARNING 2026-12-28 01:30:49,486 log 18520 7892 Conflict: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:49,492 log 18520 7892 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:49,494 log 18520 7892 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:49,500 log 18520 7892 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:49,502 log 18520 7892 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:49,504 log 18520 7892 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:49,506 log 18520 7892 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:49,507 log 18520 7892 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:49,509 log 18520 7892 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:49,511 log 18520 7892 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:49,514 log 18520 7892 Bad Request: /api/v1/auth/google/
+ERROR 2026-12-28 01:30:49,516 log 18520 7892 Service Unavailable: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:50,114 log 18520 7892 Conflict: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:50,813 log 18520 7892 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:52,118 log 18520 7892 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:52,129 log 18520 7892 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:30:52,132 log 18520 7892 Forbidden: /api/v1/auth/google/nonce/
+WARNING 2026-12-28 01:30:52,134 log 18520 7892 Forbidden: /api/v1/auth/google/
+ERROR 2026-12-28 01:30:52,137 log 18520 7892 Service Unavailable: /api/v1/auth/google/nonce/
+WARNING 2026-12-28 01:30:52,166 log 18520 7892 Unauthorized: /api/v1/auth/token/refresh/
+WARNING 2026-12-28 01:30:54,768 log 18520 7892 Forbidden (Permission denied): /admin/orders/order/item/1/media/0.webp
+Traceback (most recent call last):
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\utils\decorators.py", line 134, in _wrapper_view
+    response = view_func(request, *args, **kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\views\decorators\cache.py", line 62, in _wrapper_view_func
+    response = view_func(request, *args, **kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\contrib\admin\sites.py", line 242, in inner
+    return view(request, *args, **kwargs)
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\admin.py", line 70, in item_media
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+WARNING 2026-12-28 01:30:54,860 log 18520 7892 Not Found: /admin/orders/order/item/1/media/99.webp
+WARNING 2026-12-28 01:30:55,538 log 18520 7892 Not Found: /api/v1/orders/images/1/
+WARNING 2026-12-28 01:30:55,541 log 18520 7892 Not Found: /api/v1/orders/CHR-20261227-GI9UAS/
+WARNING 2026-12-28 01:30:55,543 log 18520 7892 Not Found: /api/v1/customization/previews/1/
+WARNING 2026-12-28 01:30:55,587 log 18520 7892 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:30:55,642 log 18520 7892 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:30:55,734 log 18520 7892 Not Found: /api/v1/customization/previews/1/
+WARNING 2026-12-28 01:30:55,737 log 18520 7892 Not Found: /api/v1/cart/custom/
+WARNING 2026-12-28 01:30:55,755 log 18520 7892 Bad Request: /api/v1/customization/designs/1/
+WARNING 2026-12-28 01:30:55,787 log 18520 7892 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:30:55,799 log 18520 7892 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:30:55,800 log 18520 7892 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:30:55,802 log 18520 7892 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:30:55,804 log 18520 7892 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:30:55,807 log 18520 7892 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:30:55,808 log 18520 7892 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:30:55,815 log 18520 7892 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:30:55,822 log 18520 7892 Conflict: /api/v1/orders/
+WARNING 2026-12-28 01:30:55,829 log 18520 7892 Conflict: /api/v1/orders/
+WARNING 2026-12-28 01:30:55,836 log 18520 7892 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:30:55,878 log 18520 7892 Conflict: /api/v1/orders/
+WARNING 2026-12-28 01:30:55,892 log 18520 7892 Bad Request: /api/v1/cart/apply-coupon/
+WARNING 2026-12-28 01:30:55,897 log 18520 7892 Bad Request: /api/v1/cart/summary/
+WARNING 2026-12-28 01:30:55,900 log 18520 7892 Bad Request: /api/v1/cart/
+WARNING 2026-12-28 01:30:55,904 log 18520 7892 Bad Request: /api/v1/cart/summary/
+WARNING 2026-12-28 01:30:55,971 log 18520 7892 Bad Request: /api/v1/cart/items/2/
+WARNING 2026-12-28 01:30:56,083 log 18520 7892 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:30:56,085 log 18520 7892 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:30:56,087 log 18520 7892 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:30:56,089 log 18520 7892 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:30:56,092 log 18520 7892 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:30:56,093 log 18520 7892 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:30:56,102 log 18520 7892 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:30:56,109 log 18520 7892 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:30:56,116 log 18520 7892 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:30:56,123 log 18520 7892 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:30:56,129 log 18520 7892 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:30:56,155 log 18520 7892 Not Found: /api/v1/payments/safepay/CHR-20261227-6GX3B6/checkout/
+WARNING 2026-12-28 01:30:56,158 log 18520 7892 Not Found: /api/v1/payments/safepay/CHR-20261227-6GX3B6/status/
+WARNING 2026-12-28 01:30:56,161 log 18520 7892 Not Found: /api/v1/payments/verify/1/
+WARNING 2026-12-28 01:30:56,162 log 18520 7892 Gone: /api/v1/payments/jazzcash/callback/
+WARNING 2026-12-28 01:30:56,163 log 18520 7892 Gone: /api/v1/payments/easypaisa/callback/
+WARNING 2026-12-28 01:30:56,174 log 18520 7892 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:30:56,183 log 18520 7892 Bad Request: /api/v1/orders/
+ERROR 2026-12-28 01:30:56,217 log 18520 7892 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-R50OPH/checkout/
+ERROR 2026-12-28 01:30:56,227 log 18520 7892 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-R50OPH/checkout/
+ERROR 2026-12-28 01:30:56,237 log 18520 7892 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-R50OPH/checkout/
+ERROR 2026-12-28 01:30:56,248 log 18520 7892 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-R50OPH/checkout/
+WARNING 2026-12-28 01:30:56,270 log 18520 7892 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:30:56,271 log 18520 7892 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:30:56,276 log 18520 7892 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:30:56,281 log 18520 7892 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:30:56,285 log 18520 7892 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:30:56,288 log 18520 7892 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:30:56,291 log 18520 7892 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:30:56,294 log 18520 7892 Not Found: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:30:56,296 log 18520 7892 Bad Request: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 01:30:56,390 log 18520 7892 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-GTRB16/checkout/
+WARNING 2026-12-28 01:30:56,631 log 18520 7892 Conflict: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:30:56,638 log 18520 7892 Conflict: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 01:30:56,678 log 18520 7892 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-H95R0Z/checkout/
+WARNING 2026-12-28 01:30:56,716 log 18520 7892 Bad Request: /api/v1/payments/safepay/CHR-20261227-GS9E14/checkout/
+ERROR 2026-12-28 01:30:56,880 log 18520 7892 Service Unavailable: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:30:56,912 log 18520 7892 Conflict: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 01:30:57,022 log 18520 7892 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-02MWRJ/checkout/
+ERROR 2026-12-28 01:30:57,058 log 18520 7892 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-NMXN05/checkout/
+WARNING 2026-12-28 01:30:57,073 log 18520 7892 Not Found: /api/v1/catalog/products/hidden/
+WARNING 2026-12-28 01:30:57,074 log 18520 7892 Bad Request: /api/v1/catalog/
+WARNING 2026-12-28 01:30:57,089 log 18520 7892 Unauthorized: /api/v1/orders/
+WARNING 2026-12-28 01:30:57,096 log 18520 7892 Unauthorized: /api/v1/auth/profile/
+WARNING 2026-12-28 01:30:57,096 log 18520 7892 Unauthorized: /api/v1/payments/safepay/capabilities/
+WARNING 2026-12-28 01:33:58,398 log 14744 11888 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:33:58,403 log 14744 11888 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:33:58,407 log 14744 11888 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:33:58,911 log 14744 11888 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:33:59,411 log 14744 11888 Bad Request: /api/v1/auth/register/
+WARNING 2026-12-28 01:33:59,415 log 14744 11888 Conflict: /api/v1/auth/google/
+WARNING 2026-12-28 01:33:59,419 log 14744 11888 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:33:59,421 log 14744 11888 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:33:59,424 log 14744 11888 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:33:59,425 log 14744 11888 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:33:59,426 log 14744 11888 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:33:59,428 log 14744 11888 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:33:59,429 log 14744 11888 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:33:59,430 log 14744 11888 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:33:59,432 log 14744 11888 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:33:59,434 log 14744 11888 Bad Request: /api/v1/auth/google/
+ERROR 2026-12-28 01:33:59,436 log 14744 11888 Service Unavailable: /api/v1/auth/google/
+WARNING 2026-12-28 01:33:59,931 log 14744 11888 Conflict: /api/v1/auth/google/
+WARNING 2026-12-28 01:34:00,515 log 14744 11888 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:34:01,675 log 14744 11888 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:34:01,686 log 14744 11888 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:34:01,689 log 14744 11888 Forbidden: /api/v1/auth/google/nonce/
+WARNING 2026-12-28 01:34:01,690 log 14744 11888 Forbidden: /api/v1/auth/google/
+ERROR 2026-12-28 01:34:01,691 log 14744 11888 Service Unavailable: /api/v1/auth/google/nonce/
+WARNING 2026-12-28 01:34:01,712 log 14744 11888 Unauthorized: /api/v1/auth/token/refresh/
+WARNING 2026-12-28 01:34:04,099 log 14744 11888 Forbidden (Permission denied): /admin/orders/order/item/1/media/0.webp
+Traceback (most recent call last):
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\utils\decorators.py", line 134, in _wrapper_view
+    response = view_func(request, *args, **kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\views\decorators\cache.py", line 62, in _wrapper_view_func
+    response = view_func(request, *args, **kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\contrib\admin\sites.py", line 242, in inner
+    return view(request, *args, **kwargs)
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\admin.py", line 70, in item_media
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+WARNING 2026-12-28 01:34:04,211 log 14744 11888 Not Found: /admin/orders/order/item/1/media/99.webp
+WARNING 2026-12-28 01:34:04,800 log 14744 11888 Not Found: /api/v1/orders/images/1/
+WARNING 2026-12-28 01:34:04,802 log 14744 11888 Not Found: /api/v1/orders/CHR-20261227-336QGK/
+WARNING 2026-12-28 01:34:04,804 log 14744 11888 Not Found: /api/v1/customization/previews/1/
+WARNING 2026-12-28 01:34:04,936 log 14744 11888 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:34:04,994 log 14744 11888 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:34:05,074 log 14744 11888 Not Found: /api/v1/customization/previews/1/
+WARNING 2026-12-28 01:34:05,077 log 14744 11888 Not Found: /api/v1/cart/custom/
+WARNING 2026-12-28 01:34:05,111 log 14744 11888 Bad Request: /api/v1/customization/designs/1/
+WARNING 2026-12-28 01:34:05,153 log 14744 11888 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,169 log 14744 11888 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,170 log 14744 11888 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,172 log 14744 11888 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,174 log 14744 11888 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,176 log 14744 11888 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,177 log 14744 11888 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,189 log 14744 11888 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,196 log 14744 11888 Conflict: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,205 log 14744 11888 Conflict: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,245 log 14744 11888 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,288 log 14744 11888 Conflict: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,307 log 14744 11888 Bad Request: /api/v1/cart/apply-coupon/
+WARNING 2026-12-28 01:34:05,313 log 14744 11888 Bad Request: /api/v1/cart/summary/
+WARNING 2026-12-28 01:34:05,316 log 14744 11888 Bad Request: /api/v1/cart/
+WARNING 2026-12-28 01:34:05,322 log 14744 11888 Bad Request: /api/v1/cart/summary/
+WARNING 2026-12-28 01:34:05,404 log 14744 11888 Bad Request: /api/v1/cart/items/2/
+WARNING 2026-12-28 01:34:05,538 log 14744 11888 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:34:05,542 log 14744 11888 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:34:05,544 log 14744 11888 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:34:05,547 log 14744 11888 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:34:05,551 log 14744 11888 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:34:05,553 log 14744 11888 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:34:05,565 log 14744 11888 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,573 log 14744 11888 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,586 log 14744 11888 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,601 log 14744 11888 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,614 log 14744 11888 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,659 log 14744 11888 Not Found: /api/v1/payments/safepay/CHR-20261227-GXAL19/checkout/
+WARNING 2026-12-28 01:34:05,662 log 14744 11888 Not Found: /api/v1/payments/safepay/CHR-20261227-GXAL19/status/
+WARNING 2026-12-28 01:34:05,664 log 14744 11888 Not Found: /api/v1/payments/verify/1/
+WARNING 2026-12-28 01:34:05,666 log 14744 11888 Gone: /api/v1/payments/jazzcash/callback/
+WARNING 2026-12-28 01:34:05,667 log 14744 11888 Gone: /api/v1/payments/easypaisa/callback/
+WARNING 2026-12-28 01:34:05,689 log 14744 11888 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:34:05,701 log 14744 11888 Bad Request: /api/v1/orders/
+ERROR 2026-12-28 01:34:05,764 log 14744 11888 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-TONSP8/checkout/
+ERROR 2026-12-28 01:34:05,787 log 14744 11888 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-TONSP8/checkout/
+ERROR 2026-12-28 01:34:05,818 log 14744 11888 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-TONSP8/checkout/
+ERROR 2026-12-28 01:34:05,837 log 14744 11888 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-TONSP8/checkout/
+WARNING 2026-12-28 01:34:05,870 log 14744 11888 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:34:05,872 log 14744 11888 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:34:05,876 log 14744 11888 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:34:05,880 log 14744 11888 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:34:05,891 log 14744 11888 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:34:05,897 log 14744 11888 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:34:05,905 log 14744 11888 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:34:05,909 log 14744 11888 Not Found: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:34:05,911 log 14744 11888 Bad Request: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 01:34:06,063 log 14744 11888 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-DSHCEE/checkout/
+WARNING 2026-12-28 01:34:06,263 log 14744 11888 Conflict: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:34:06,276 log 14744 11888 Conflict: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 01:34:06,328 log 14744 11888 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-MZCZPG/checkout/
+WARNING 2026-12-28 01:34:06,360 log 14744 11888 Bad Request: /api/v1/payments/safepay/CHR-20261227-SY7Y2I/checkout/
+ERROR 2026-12-28 01:34:06,505 log 14744 11888 Service Unavailable: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:34:06,536 log 14744 11888 Conflict: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 01:34:06,644 log 14744 11888 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-2UJXDS/checkout/
+ERROR 2026-12-28 01:34:06,675 log 14744 11888 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-TDW1Y1/checkout/
+WARNING 2026-12-28 01:34:06,690 log 14744 11888 Not Found: /api/v1/catalog/products/hidden/
+WARNING 2026-12-28 01:34:06,690 log 14744 11888 Bad Request: /api/v1/catalog/
+WARNING 2026-12-28 01:34:06,705 log 14744 11888 Unauthorized: /api/v1/orders/
+WARNING 2026-12-28 01:34:06,710 log 14744 11888 Unauthorized: /api/v1/auth/profile/
+WARNING 2026-12-28 01:34:06,711 log 14744 11888 Unauthorized: /api/v1/payments/safepay/capabilities/

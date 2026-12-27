@@ -1,5 +1,5 @@
 // frontend/src/components/configurator/SaveDesignModal.jsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import useAuthStore from '../../stores/authStore';
 import { X, Save, CheckCircle, AlertCircle, ImageOff } from 'lucide-react';
@@ -31,16 +31,46 @@ const SaveDesignModal = ({ canvasRef, onClose }) => {
   const [savedId,     setSavedId]     = useState(null);
   const [error,       setError]       = useState('');
 
-  // Capture the 3D canvas preview on mount (slight delay to let the frame render)
+  const config_json = useMemo(() => ({
+      charmRingColor,
+      category:        category?.id ?? null,
+      braceletLength:  braceletLength ?? null,
+      selectedBeads:   selectedBeads.map((b) => b.id),
+      selectedChain:   selectedChain?.id ?? null,
+      selectedCharms:  selectedCharms.map((c) => ({
+        id: c.id, angle: c.angle ?? 0, variantId: c.variantId ?? null,
+      })),
+      selectedMaterial: selectedMaterial?.id ?? null,
+      selectedColor:    selectedColor?.id ?? null,
+  }), [charmRingColor, category, braceletLength, selectedBeads, selectedChain,
+       selectedCharms, selectedMaterial, selectedColor]);
+
+
+  const [preview, setPreview] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    const timer = setTimeout(() => {
-      const url = capturePreview();
-      setPreviewUrl(url);
+    let cancelled = false;
+    let url;
+    setPreview(null);
+    setPreviewUrl(null);
+    const timer = setTimeout(async () => {
+      const blob = await capturePreview(JSON.stringify(config_json)).catch(() => null);
+      if (cancelled) return;
+      if (blob) {
+        url = URL.createObjectURL(blob);
+        setPreviewUrl(url);
+      }
+      setPreview({ blob, config: config_json });
     }, 180);
-    return () => clearTimeout(timer);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [capturePreview, config_json, attempt]);
 
   const handleSave = async () => {
+    if (saving || preview?.config !== config_json) return;
     if (!name.trim()) {
       setError('Please enter a name for your design.');
       return;
@@ -53,24 +83,11 @@ const SaveDesignModal = ({ canvasRef, onClose }) => {
     setError('');
     setSaving(true);
 
-    const config_json = {
-      charmRingColor,
-      category:        category?.id ?? null,
-      braceletLength:  braceletLength ?? null,
-      selectedBeads:   selectedBeads.map((b) => b.id),
-      selectedChain:   selectedChain?.id ?? null,
-      selectedCharms:  selectedCharms.map((c) => ({
-        id: c.id, angle: c.angle ?? 0, variantId: c.variantId ?? null,
-      })),
-      selectedMaterial: selectedMaterial?.id ?? null,
-      selectedColor:    selectedColor?.id ?? null,
-    };
-
     try {
       const result = await saveDesign({
         name: name.trim(),
         config_json,
-        preview_image_base64: previewUrl ?? '',
+        preview_image: preview.blob,
       });
 
       // Persist design ID globally so AddToCartButton can use it immediately
@@ -159,7 +176,11 @@ const SaveDesignModal = ({ canvasRef, onClose }) => {
                 ) : (
                   <div className="flex flex-col items-center gap-2 text-neutral-400">
                     <ImageOff className="w-6 h-6" />
-                    <span className="text-xs">Capturing preview…</span>
+                    {preview ? (
+                      <button type="button" onClick={() => setAttempt(n => n + 1)}>
+                        Preview unavailable. Retry capture
+                      </button>
+                    ) : <span className="text-xs">Capturing preview...</span>}
                   </div>
                 )}
               </div>
@@ -189,7 +210,7 @@ const SaveDesignModal = ({ canvasRef, onClose }) => {
               <div className="flex items-center justify-between bg-neutral-50 border border-neutral-100 rounded-lg px-3 py-2">
                 <span className="text-xs text-neutral-500">Total price</span>
                 <span className="text-sm font-semibold text-neutral-900">
-                  Rs. {Number(totalPrice).toLocaleString('en-PK')}
+                  Rs. {Number(totalPrice).toLocaleString('en-PK', { minimumFractionDigits: 2 })}
                 </span>
               </div>
 
@@ -217,7 +238,7 @@ const SaveDesignModal = ({ canvasRef, onClose }) => {
                   </Link>
                 ) : <button
                   onClick={handleSave}
-                  disabled={saving || !name.trim()}
+                  disabled={saving || !name.trim() || preview?.config !== config_json}
                   className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {saving ? (
@@ -228,7 +249,7 @@ const SaveDesignModal = ({ canvasRef, onClose }) => {
                   ) : (
                     <>
                       <Save className="w-3.5 h-3.5" />
-                      Save Design
+                      {preview && !preview.blob ? "Save without preview" : "Save Design"}
                     </>
                   )}
                 </button>}

@@ -3,6 +3,14 @@ Admin configuration for Cart and Orders.
 """
 
 from django.contrib import admin
+from django.core.exceptions import PermissionDenied
+from django.http import Http404
+from django.shortcuts import get_object_or_404
+from django.template.loader import render_to_string
+from django.urls import path
+
+from .inspection import inspection
+from .media import media_response
 from .models import Cart, CartItem, Order, OrderItem
 
 
@@ -20,15 +28,25 @@ class CartAdmin(admin.ModelAdmin):
     inlines = [CartItemInline]
 
 
-class OrderItemInline(admin.TabularInline):
+class OrderItemInline(admin.StackedInline):
     model = OrderItem
     extra = 0
-    fields = ('product', 'product_name', 'product_price', 'quantity', 'subtotal', 'customization', 'inventory')
+    fields = ('details',)
     readonly_fields = fields
     can_delete = False
 
     def has_add_permission(self, request, obj=None):
         return False
+
+    @admin.display(description='Ordered item')
+    def details(self, obj):
+        if not obj.pk:
+            return ''
+        return render_to_string('admin/orders/item.html', inspection(obj))
+
+    class Media:
+        js = ('orders/inspection.js',)
+        css = {'all': ('orders/inspection.css',)}
 
 
 @admin.register(Order)
@@ -36,11 +54,32 @@ class OrderAdmin(admin.ModelAdmin):
     list_display = ('order_number', 'user', 'status', 'total', 'created_at')
     list_filter = ('status', 'created_at')
     search_fields = ('order_number', 'user__email', 'shipping_name')
-    readonly_fields = ('order_number', 'user', 'subtotal', 'shipping_cost', 'total', 'discount',
+    readonly_fields = ('order_number', 'user', 'payment_details', 'subtotal', 'shipping_cost', 'total', 'discount',
                        'coupon_code', 'created_at', 'updated_at', 'reserved_until', 'released_at',
                        'shipping_name', 'shipping_address', 'shipping_city', 'shipping_phone',
                        'customer_email', 'notes')
     inlines = [OrderItemInline]
+
+    def get_urls(self):
+        return [path('item/<int:pk>/media/<int:index>.<str:extension>',
+                     self.admin_site.admin_view(self.item_media), name='orders_order_media')] + super().get_urls()
+
+    def item_media(self, request, pk, index, extension):
+        item = get_object_or_404(OrderItem.objects.select_related('order'), pk=pk)
+        if not self.has_view_or_change_permission(request, item.order):
+            raise PermissionDenied
+        files = inspection(item)['files']
+        if index >= len(files) or not files[index].endswith('.' + extension):
+            raise Http404
+        return media_response(files[index])
+
+    @admin.display(description='Payment')
+    def payment_details(self, obj):
+        if not hasattr(obj, 'payment'):
+            return 'No payment recorded'
+        payment = obj.payment
+        method = 'Raast' if payment.gateway_response.get('intent') == 'RAAST' else payment.get_method_display()
+        return f'{method} / {payment.get_status_display()} / Rs. {payment.amount}'
 
     def has_add_permission(self, request):
         return False
@@ -62,7 +101,7 @@ class OrderAdmin(admin.ModelAdmin):
 
     fieldsets = (
         ('Order Info', {
-            'fields': ('order_number', 'user', 'status')
+            'fields': ('order_number', 'user', 'status', 'payment_details')
         }),
         ('Shipping', {
             'fields': ('shipping_name', 'shipping_address', 'shipping_city', 'shipping_phone', 'customer_email')

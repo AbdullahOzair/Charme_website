@@ -6,7 +6,8 @@ const fmt = (n) =>
   new Intl.NumberFormat('en-PK', {
     style: 'currency',
     currency: 'PKR',
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(n);
 
 const Row = ({ label, value, muted }) => (
@@ -72,7 +73,7 @@ const PriceCalculator = () => {
       {selectedMaterial && (
         <Row
           label={`Material surcharge (${selectedMaterial.name})`}
-          value={`+ ${fmt(materialAdj)}`}
+          value={fmt(materialAdj)}
         />
       )}
       <div className="border-t border-neutral-200 pt-2 mt-1 flex justify-between items-center">

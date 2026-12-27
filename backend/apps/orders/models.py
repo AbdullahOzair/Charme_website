@@ -54,6 +54,7 @@ class CartItem(models.Model):
         blank=True,
         related_name='cart_items',
     )
+    snapshot = models.JSONField(default=dict, blank=True, editable=False)
     quantity = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -143,10 +144,16 @@ class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='items')
     product = models.ForeignKey('products.Product', on_delete=models.SET_NULL, null=True)
     product_name = models.CharField(max_length=200)
+    image_key = models.CharField(max_length=255, blank=True, editable=False)
     customization = models.JSONField(default=dict, blank=True, editable=False)
     inventory = models.JSONField(default=dict, blank=True, editable=False)
     product_price = models.DecimalField(max_digits=10, decimal_places=2)
     quantity = models.PositiveIntegerField(default=1)
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValueError('Order items are immutable after checkout.')
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.quantity}x {self.product_name}"

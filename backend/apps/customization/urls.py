@@ -6,7 +6,7 @@ from .views import (
     JewelryCategoryViewSet,
     BraceletViewSet,
     CustomDesignViewSet,
-    SaveDesignView,
+    SaveDesignView, DesignPreviewView,
     SavedDesignsListView,
 )
 
@@ -17,6 +17,7 @@ router.register(r'designs', CustomDesignViewSet, basename='custom-design')
 
 urlpatterns = [
     path('', include(router.urls)),
+    path('previews/<int:pk>/', DesignPreviewView.as_view(), name='design-preview'),
     path('save/', SaveDesignView.as_view(), name='save-design'),
     path('saved/', SavedDesignsListView.as_view(), name='saved-designs'),
 ]

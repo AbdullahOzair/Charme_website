@@ -54,11 +54,11 @@ const beadPosition = (index, total) => {
 };
 
 // ── A placed charm: hangs between beads, draggable (snaps to bead gaps) ──────
-const PlacedCharm = ({ charm, color, beadCount }) => {
+const PlacedCharm = ({ charm, color, beadCount, snapshot, onFailure }) => {
   const moveCharm       = useConfiguratorStore((s) => s.moveCharm);
   const setDraggingCharm = useConfiguratorStore((s) => s.setDraggingCharmId);
-  const draggingCharmId = useConfiguratorStore((s) => s.draggingCharmId);
-  const charmRingColor  = useConfiguratorStore((s) => s.charmRingColor);
+  const draggingCharmId = useConfiguratorStore((s) => snapshot ? null : s.draggingCharmId);
+  const charmRingColor  = useConfiguratorStore((s) => snapshot ? snapshot.charmRingColor : s.charmRingColor);
   const { invalidate }  = useThree();
 
   const movable = charm.is_movable !== false;
@@ -93,13 +93,14 @@ const PlacedCharm = ({ charm, color, beadCount }) => {
   return (
     <group
       position={pos}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
+      onPointerDown={snapshot ? undefined : onPointerDown}
+      onPointerMove={snapshot ? undefined : onPointerMove}
+      onPointerUp={snapshot ? undefined : onPointerUp}
+      onPointerCancel={snapshot ? undefined : onPointerUp}
     >
       <Suspense fallback={null}>
         <CharmMesh
+          onFailure={onFailure}
           modelUrl={charm.model_file ?? null}
           imageUrl={charm.image ?? charm.preview_image ?? charm.thumbnail ?? null}
           anchorX={charm.variantId ? null : (charm.anchor_x ?? null)}
@@ -113,12 +114,12 @@ const PlacedCharm = ({ charm, color, beadCount }) => {
   );
 };
 
-const BraceletScene = memo(() => {
-  const selectedBeads    = useConfiguratorStore((s) => s.selectedBeads);
-  const selectedChain    = useConfiguratorStore((s) => s.selectedChain);
-  const selectedCharms   = useConfiguratorStore((s) => s.selectedCharms);
-  const selectedColor    = useConfiguratorStore((s) => s.selectedColor);
-  const editingBeadIndex = useConfiguratorStore((s) => s.editingBeadIndex);
+const BraceletScene = memo(({ snapshot, onFailure }) => {
+  const selectedBeads    = useConfiguratorStore((s) => snapshot ? snapshot.selectedBeads : s.selectedBeads);
+  const selectedChain    = useConfiguratorStore((s) => snapshot ? snapshot.selectedChain : s.selectedChain);
+  const selectedCharms   = useConfiguratorStore((s) => snapshot ? snapshot.selectedCharms : s.selectedCharms);
+  const selectedColor    = useConfiguratorStore((s) => snapshot ? snapshot.selectedColor : s.selectedColor);
+  const editingBeadIndex = useConfiguratorStore((s) => snapshot ? null : s.editingBeadIndex);
   const openBeadEditor   = useConfiguratorStore((s) => s.openBeadEditor);
 
   const colorHex   = selectedColor?.hex_code ?? null;
@@ -156,6 +157,7 @@ const BraceletScene = memo(() => {
       {totalBeads > 0 &&
         selectedBeads.map((bead, i) => (
           <BeadMesh
+            onFailure={onFailure}
             key={`bead-${bead.id}-${i}`}
             modelUrl={bead.model_file ?? null}
             textureUrl={
@@ -169,7 +171,7 @@ const BraceletScene = memo(() => {
             transparency={bead.transparency ?? 'translucent'}
             position={beadPositions[i]}
             color={bead.color?.hex_code ?? colorHex ?? null}
-            onClick={() => handleBeadClick(i)}
+            onClick={snapshot ? undefined : () => handleBeadClick(i)}
             isEditing={editingBeadIndex === i}
             radius={beadRadius}
           />
@@ -179,6 +181,8 @@ const BraceletScene = memo(() => {
       {selectedCharms.map((charm) => (
         <PlacedCharm
           key={charm.instanceId ?? charm.id}
+          snapshot={snapshot}
+          onFailure={onFailure}
           charm={charm}
           color={colorHex ?? charm.color?.hex_code ?? null}
           beadCount={totalBeads}
