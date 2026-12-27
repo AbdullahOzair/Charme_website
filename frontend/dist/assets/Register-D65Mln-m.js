@@ -1,0 +1,1 @@
+import{j as r}from"./index-CQcFbtJE.js";import{A as t}from"./AuthPage-DDRmLg-S.js";import"./PasswordInput-DW1xjWIP.js";import"./eye-DN3Lsij_.js";function m(){return r.jsx(t,{registering:!0})}export{m as default};
