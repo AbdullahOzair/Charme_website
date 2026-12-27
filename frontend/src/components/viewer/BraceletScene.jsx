@@ -125,6 +125,7 @@ const BraceletScene = memo(({ snapshot, onFailure }) => {
   const colorHex   = selectedColor?.hex_code ?? null;
   const totalBeads = selectedBeads.length;
 
+  const textureCache = useMemo(() => snapshot ? new Map() : null, [snapshot]);
   const beadRadius = useMemo(() => computeBeadRadius(totalBeads), [totalBeads]);
 
   // Only recompute positions when the bead count changes — not on color/material updates
@@ -157,6 +158,7 @@ const BraceletScene = memo(({ snapshot, onFailure }) => {
       {totalBeads > 0 &&
         selectedBeads.map((bead, i) => (
           <BeadMesh
+            textureCache={textureCache}
             onFailure={onFailure}
             key={`bead-${bead.id}-${i}`}
             modelUrl={bead.model_file ?? null}
