@@ -1,19 +1,35 @@
 /**
  * Checkout Page with complete pricing breakdown and coupon support
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import useCartStore from '../stores/cartStore';
 import useAuthStore from '../stores/authStore';
-import { orderService, paymentService, cartService } from '../services/api';
+import { orderService, cartService, paymentService } from '../services/api';
+import { paymentMessage, redirectToSafepay } from '../services/safepay';
 import toast from 'react-hot-toast';
+import { refreshCatalog } from '../services/catalog';
 
 const Checkout = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const { clearCart, fetchCart, isLoading } = useCartStore();
+  const { fetchCart, isLoading } = useCartStore();
+  const submission = useRef(false);
+  const [loadError, setLoadError] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [savedOrder, setSavedOrder] = useState(null);
+  const storageKey = 'checkout:' + user?.id;
   const [loading, setLoading] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [methods, setMethods] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    paymentService.capabilities(controller.signal)
+      .then(({ data }) => { if (!controller.signal.aborted) setMethods(data); })
+      .catch(() => { if (!controller.signal.aborted) setMethods({}); });
+    return () => controller.abort();
+  }, []);
   const [cartLoaded, setCartLoaded] = useState(false);
   
   // Coupon state
@@ -46,82 +62,64 @@ const Checkout = () => {
   // Cart items from backend summary (source of truth)
   const [cartItems, setCartItems] = useState([]);
 
-  // Fetch cart summary with pricing
-  const fetchCartSummary = async (coupon = '') => {
-    try {
-      const response = await cartService.getSummary(coupon);
-      const data = response.data.data;
-      
-      // Set items from backend (source of truth)
-      setCartItems(data.items || []);
-      
-      setPricing({
-        subtotal: parseFloat(data.subtotal) || 0,
-        discount: parseFloat(data.discount) || 0,
-        shipping: parseFloat(data.shipping_cost) || 0,
-        freeShippingThreshold: parseFloat(data.free_shipping_threshold) || 2000,
-        total: parseFloat(data.total) || 0
-      });
-      
-      if (data.coupon) {
-        setAppliedCoupon(data.coupon);
-      }
-      
-      return data.items || [];
-    } catch (error) {
-      console.error('Error fetching cart summary:', error);
-      return [];
-    }
+  const updateSummary = (data) => {
+    setCartItems(data.items);
+    setPricing({
+      subtotal: Number(data.subtotal),
+      discount: Number(data.discount),
+      shipping: Number(data.shipping_cost),
+      freeShippingThreshold: Number(data.free_shipping_threshold),
+      total: Number(data.total),
+      quoteId: data.quote_id,
+    });
+    setAppliedCoupon(data.coupon);
   };
 
   useEffect(() => {
+    let active = true;
     const loadCart = async () => {
-      await fetchCart(); // Update header cart count
-      const items = await fetchCartSummary();
-      setCartLoaded(true);
-      
-      // Redirect if cart is actually empty
-      if (items.length === 0) {
-        toast.error('Your cart is empty. Please add items first.');
-        navigate('/cart');
+      try {
+        const key = sessionStorage.getItem(storageKey);
+        if (key) {
+          try {
+            const { data } = await orderService.recoverCheckout(key);
+            if (!active) return;
+            sessionStorage.removeItem(storageKey);
+            navigate(data.payment_method !== 'cod' ? '/payment/return/' + data.order_number : '/orders',
+              { replace: true });
+            return;
+          } catch (error) {
+            if (error.response?.status !== 404) throw error;
+          }
+        }
+        const response = await cartService.getSummary();
+        if (active) updateSummary(response.data.data);
+      } catch (error) {
+        if (active) setLoadError(paymentMessage(error, 'Unable to load your checkout. Please try again.'));
+      } finally {
+        if (active) setCartLoaded(true);
       }
     };
     loadCart();
-  }, [fetchCart, navigate]);
+    return () => { active = false; };
+  }, [navigate, storageKey]);
 
-  // Apply coupon
-  const handleApplyCoupon = async () => {
-    if (!couponCode.trim()) {
+  const updateCoupon = async (remove = false) => {
+    if (!remove && !couponCode.trim()) {
       setCouponError('Please enter a coupon code');
       return;
     }
-    
     setCouponLoading(true);
     setCouponError('');
-    
     try {
-      const response = await cartService.applyCoupon(couponCode);
-      if (response.data.success) {
-        setAppliedCoupon(response.data.data.coupon);
-        await fetchCartSummary(couponCode);
-        toast.success('Coupon applied successfully!');
-      }
+      const response = remove ? await cartService.getSummary() : await cartService.applyCoupon(couponCode);
+      updateSummary(response.data.data);
+      if (remove) setCouponCode('');
     } catch (error) {
-      const errorMsg = error.response?.data?.error || 'Invalid coupon code';
-      setCouponError(errorMsg);
-      toast.error(errorMsg);
+      setCouponError(paymentMessage(error, 'Unable to update your coupon. Please try again.'));
     } finally {
       setCouponLoading(false);
     }
-  };
-
-  // Remove coupon
-  const handleRemoveCoupon = async () => {
-    setAppliedCoupon(null);
-    setCouponCode('');
-    setCouponError('');
-    await fetchCartSummary();
-    toast.success('Coupon removed');
   };
 
   if (!cartLoaded || isLoading) {
@@ -137,6 +135,20 @@ const Checkout = () => {
     );
   }
 
+  if (loadError || savedOrder) {
+    return (
+      <div className="container-custom py-12 text-center space-y-4">
+        <p role="alert">{loadError || 'Your order is saved. You can continue payment from My Orders.'}</p>
+        <Link to="/orders" className="btn-primary">My Orders</Link>
+        {savedOrder && <Link to={'/payment/return/' + savedOrder.order_number} className="btn-outline">
+          Check payment
+        </Link>}
+        {!savedOrder && <button className="btn-outline" onClick={() => window.location.reload()}>Retry</button>}
+        {!savedOrder && <Link className="btn-outline" to="/cart">Review cart</Link>}
+      </div>
+    );
+  }
+
   if (cartItems.length === 0) {
     return (
       <div className="min-h-screen bg-gray-50 py-12">
@@ -146,85 +158,72 @@ const Checkout = () => {
           <Link to="/shop" className="btn-primary">
             Continue Shopping
           </Link>
+          <Link to="/orders" className="btn-outline ml-2">My Orders</Link>
         </div>
       </div>
     );
   }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    
-    // Re-fetch cart summary to verify items still exist
-    const freshItems = await fetchCartSummary(appliedCoupon?.code || '');
-    
-    if (freshItems.length === 0) {
-      toast.error('Your cart is empty');
-      navigate('/cart');
-      return;
-    }
-    
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (submission.current || couponLoading) return;
+    submission.current = true;
     setLoading(true);
-
+    setConfirmation('');
+    let order;
     try {
-      const orderData = {
-        shipping_name: `${formData.first_name} ${formData.last_name}`,
-        shipping_address: `${formData.address}, ${formData.state} ${formData.postal_code}`,
-        shipping_city: formData.city,
-        shipping_phone: formData.phone,
-        notes: formData.notes || '',
+      const key = sessionStorage.getItem(storageKey) || crypto.randomUUID();
+      sessionStorage.setItem(storageKey, key);
+      const payload = {
+        checkout_key: key,
+        quote_id: pricing.quoteId,
+        expected_total: pricing.total.toFixed(2),
+        payment_method: paymentMethod,
+        customer_email: formData.email.trim(),
+        shipping_name: formData.first_name.trim() + ' ' + formData.last_name.trim(),
+        shipping_address: formData.address.trim() + ', ' + formData.state.trim() + ' ' + formData.postal_code.trim(),
+        shipping_city: formData.city.trim(),
+        shipping_phone: formData.phone.trim(),
+        notes: formData.notes,
         coupon_code: appliedCoupon?.code || '',
       };
-
-      const orderResponse = await orderService.create(orderData);
-      const orderId = orderResponse.data.id;
-
-      let paymentResponse;
-
-      switch (paymentMethod) {
-        case 'easypaisa':
-          paymentResponse = await paymentService.createEasyPaisaPayment(orderId, formData.phone);
-          window.location.href = paymentResponse.data.redirect_url;
-          break;
-
-        case 'jazzcash':
-          paymentResponse = await paymentService.createJazzCashPayment(orderId, formData.phone);
-          const form = document.createElement('form');
-          form.method = 'POST';
-          form.action = paymentResponse.data.post_url;
-          Object.entries(paymentResponse.data.form_data).forEach(([key, value]) => {
-            const input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = key;
-            input.value = value;
-            form.appendChild(input);
-          });
-          document.body.appendChild(form);
-          form.submit();
-          break;
-
-        case 'cod':
-          await paymentService.createCODPayment(orderId, formData.phone, formData.notes);
-          await clearCart();
-          toast.success('Order placed successfully!');
-          navigate(`/orders`);
-          break;
-
-        case 'stripe':
-          paymentResponse = await paymentService.createStripePayment(orderId);
-          toast.info('Stripe payment integration pending');
-          break;
-
-        default:
-          toast.error('Invalid payment method');
+      try {
+        order = (await orderService.create(payload)).data;
+      } catch (error) {
+        // The order may have committed before the response was lost.
+        if (error.response && error.response.status < 500) throw error;
+        order = (await orderService.recoverCheckout(key)).data;
       }
+      sessionStorage.removeItem(storageKey);
+      refreshCatalog();
+      if (order.payment_method === 'cod') {
+        toast.success('Order placed. Pay on delivery.');
+        navigate('/orders', { replace: true });
+        fetchCart();
+        return;
+      }
+      if (order.payment_method === 'raast') {
+        navigate('/payment/return/' + order.order_number, { replace: true });
+        fetchCart();
+        return;
+      }
+      await redirectToSafepay(order.order_number);
     } catch (error) {
-      console.error('Checkout error:', error);
-      const errorMessage = error.response?.data?.error 
-        || error.response?.data?.message 
-        || (error.response?.data && JSON.stringify(error.response.data))
-        || 'Failed to process order';
-      toast.error(errorMessage);
+      if (order) {
+        setSavedOrder(order);
+        fetchCart();
+        setLoadError('We could not open Safepay. Your order is saved. Check its status to retry.');
+      } else if (error.response?.data?.summary) {
+        sessionStorage.removeItem(storageKey);
+        updateSummary(error.response.data.summary);
+        setConfirmation('Your cart or price changed. Review the new total and confirm again.');
+      } else if (error.response?.status === 409) {
+        setLoadError('Check My Orders before submitting another order.');
+      } else {
+        toast.error(paymentMessage(error, 'Unable to confirm the order. Check My Orders or try again.'));
+      }
     } finally {
+      submission.current = false;
       setLoading(false);
     }
   };
@@ -246,47 +245,61 @@ const Checkout = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Checkout Form */}
           <div className="lg:col-span-2">
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} aria-busy={loading} className="space-y-6">
               {/* Personal Information */}
               <div className="card p-6">
                 <h2 className="text-xl font-semibold mb-4">Personal Information</h2>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="label">First Name</label>
+                    <label htmlFor="checkout-first_name" className="label">First Name</label>
                     <input
                       type="text"
                       className="input"
                       required
+                      maxLength={49}
+                      disabled={loading}
+                      id="checkout-first_name"
                       value={formData.first_name}
                       onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
                     />
                   </div>
                   <div>
-                    <label className="label">Last Name</label>
+                    <label htmlFor="checkout-last_name" className="label">Last Name</label>
                     <input
                       type="text"
                       className="input"
                       required
+                      maxLength={50}
+                      disabled={loading}
+                      id="checkout-last_name"
                       value={formData.last_name}
                       onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
                     />
                   </div>
                   <div>
-                    <label className="label">Email</label>
+                    <label htmlFor="checkout-email" className="label">Email</label>
                     <input
                       type="email"
                       className="input"
                       required
+                      maxLength={254}
+                      disabled={loading}
+                      id="checkout-email"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     />
                   </div>
                   <div>
-                    <label className="label">Phone</label>
+                    <label htmlFor="checkout-phone" className="label">Phone</label>
                     <input
                       type="tel"
+                      minLength={7}
+                      pattern="\+?[0-9][0-9 \(\)\-]{6,19}"
                       className="input"
                       required
+                      maxLength={20}
+                      disabled={loading}
+                      id="checkout-phone"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     />
@@ -299,43 +312,55 @@ const Checkout = () => {
                 <h2 className="text-xl font-semibold mb-4">Shipping Address</h2>
                 <div className="space-y-4">
                   <div>
-                    <label className="label">Street Address</label>
+                    <label htmlFor="checkout-address" className="label">Street Address</label>
                     <input
                       type="text"
                       className="input"
                       required
+                      maxLength={150}
+                      disabled={loading}
+                      id="checkout-address"
                       value={formData.address}
                       onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="label">City</label>
+                      <label htmlFor="checkout-city" className="label">City</label>
                       <input
                         type="text"
                         className="input"
                         required
-                        value={formData.city}
+                        maxLength={100}
+                      disabled={loading}
+                      id="checkout-city"
+                      value={formData.city}
                         onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                       />
                     </div>
                     <div>
-                      <label className="label">State</label>
+                      <label htmlFor="checkout-state" className="label">State</label>
                       <input
                         type="text"
                         className="input"
                         required
-                        value={formData.state}
+                        maxLength={75}
+                      disabled={loading}
+                      id="checkout-state"
+                      value={formData.state}
                         onChange={(e) => setFormData({ ...formData, state: e.target.value })}
                       />
                     </div>
                     <div>
-                      <label className="label">Postal Code</label>
+                      <label htmlFor="checkout-postal_code" className="label">Postal Code</label>
                       <input
                         type="text"
                         className="input"
                         required
-                        value={formData.postal_code}
+                        maxLength={20}
+                      disabled={loading}
+                      id="checkout-postal_code"
+                      value={formData.postal_code}
                         onChange={(e) => setFormData({ ...formData, postal_code: e.target.value })}
                       />
                     </div>
@@ -352,6 +377,7 @@ const Checkout = () => {
                       type="radio"
                       name="payment"
                       value="cod"
+                      disabled={loading}
                       checked={paymentMethod === 'cod'}
                       onChange={(e) => setPaymentMethod(e.target.value)}
                       className="mr-3"
@@ -362,35 +388,35 @@ const Checkout = () => {
                     </div>
                   </label>
 
-                  <label className="flex items-center p-4 border rounded-lg cursor-pointer hover:bg-gray-50">
-                    <input
-                      type="radio"
-                      name="payment"
-                      value="easypaisa"
-                      checked={paymentMethod === 'easypaisa'}
-                      onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="mr-3"
-                    />
-                    <div>
-                      <p className="font-medium">EasyPaisa</p>
-                      <p className="text-sm text-gray-600">Mobile wallet payment</p>
-                    </div>
-                  </label>
-
-                  <label className="flex items-center p-4 border rounded-lg cursor-pointer hover:bg-gray-50">
-                    <input
-                      type="radio"
-                      name="payment"
-                      value="jazzcash"
-                      checked={paymentMethod === 'jazzcash'}
-                      onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="mr-3"
-                    />
-                    <div>
-                      <p className="font-medium">JazzCash</p>
-                      <p className="text-sm text-gray-600">Mobile wallet payment</p>
-                    </div>
-                  </label>
+                  {methods?.card && (
+                    <label className="flex items-center p-4 border rounded-lg cursor-pointer hover:bg-gray-50">
+                      <input
+                        type="radio"
+                        name="payment"
+                        value="safepay"
+                        checked={paymentMethod === 'safepay'}
+                        onChange={(e) => setPaymentMethod(e.target.value)}
+                        className="mr-3"
+                        disabled={loading}
+                      />
+                      <div>
+                        <p className="font-medium">Debit/Credit Card</p>
+                        <p className="text-sm text-gray-600">Powered by Safepay</p>
+                      </div>
+                    </label>
+                  )}
+                  {methods?.raast && (
+                    <label className="flex items-center p-4 border rounded-lg cursor-pointer hover:bg-gray-50">
+                      <input type="radio" name="payment" value="raast" className="mr-3"
+                        checked={paymentMethod === 'raast'} disabled={loading}
+                        onChange={event => setPaymentMethod(event.target.value)} />
+                      <span>Raast - JazzCash, Easypaisa and Bank Apps</span>
+                    </label>
+                  )}
+                  {!methods && <p role="status">Checking online payment availability...</p>}
+                  {methods && !methods.card && !methods.raast && (
+                    <p className="text-sm text-gray-600">Online payment is currently unavailable.</p>
+                  )}
                 </div>
               </div>
 
@@ -400,13 +426,18 @@ const Checkout = () => {
                 <textarea
                   className="input min-h-[100px]"
                   placeholder="Any special instructions for your order..."
+                  maxLength={500}
+                  disabled={loading}
+                  aria-label="Order notes"
                   value={formData.notes}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                 />
               </div>
 
-              <button type="submit" className="btn-primary w-full py-4 text-lg" disabled={loading}>
-                {loading ? 'Processing...' : `Place Order - Rs. ${pricing.total.toFixed(2)}`}
+              {confirmation && <p role="alert" className="text-amber-800">{confirmation}</p>}
+              <button type="submit" className="btn-primary w-full py-4 text-lg" disabled={loading || couponLoading}>
+                <span role="status">{loading ? 'Processing your order…' :
+                  (paymentMethod === 'cod' ? 'Place Order' : 'Continue to Safepay') + ' · Rs. ' + pricing.total.toFixed(2)}</span>
               </button>
             </form>
           </div>
@@ -441,7 +472,7 @@ const Checkout = () => {
                     </div>
                     <div className="text-right">
                       <span className="font-semibold text-sm">
-                        Rs. {(parseFloat(item.product_price || 0) * item.quantity).toFixed(2)}
+                        Rs. {Number(item.subtotal).toFixed(2)}
                       </span>
                     </div>
                   </div>
@@ -466,7 +497,8 @@ const Checkout = () => {
                     </div>
                     <button
                       type="button"
-                      onClick={handleRemoveCoupon}
+                      onClick={() => updateCoupon(true)}
+                      disabled={loading || couponLoading}
                       className="text-red-500 hover:text-red-700 text-sm font-medium"
                     >
                       Remove
@@ -479,6 +511,8 @@ const Checkout = () => {
                       className="input flex-1"
                       placeholder="Enter coupon code"
                       value={couponCode}
+                      maxLength={50}
+                      disabled={loading || couponLoading}
                       onChange={(e) => {
                         setCouponCode(e.target.value.toUpperCase());
                         setCouponError('');
@@ -486,8 +520,8 @@ const Checkout = () => {
                     />
                     <button
                       type="button"
-                      onClick={handleApplyCoupon}
-                      disabled={couponLoading}
+                      onClick={() => updateCoupon()}
+                      disabled={loading || couponLoading}
                       className="btn-secondary px-4"
                     >
                       {couponLoading ? '...' : 'Apply'}

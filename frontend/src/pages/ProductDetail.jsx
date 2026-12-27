@@ -3,7 +3,8 @@
  */
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { productService } from '../services/api';
+import { useProduct, useProducts } from '../services/catalog';
+import { ErrorMessage } from '../components/ErrorMessage';
 import useCartStore from '../stores/cartStore';
 import { ShoppingBagIcon, HeartIcon } from '@heroicons/react/24/outline';
 import ProductCard from '../components/ProductCard';
@@ -11,33 +12,14 @@ import ProductImageGallery from '../components/ProductImageGallery';
 
 const ProductDetail = () => {
   const { slug } = useParams();
-  const { addItem } = useCartStore();
-  const [product, setProduct] = useState(null);
+  const addItem = useCartStore(state => state.addItem);
   const [quantity, setQuantity] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [relatedProducts, setRelatedProducts] = useState([]);
+  const { data: product, isPending: loading, error, refetch } = useProduct(slug);
+  const category = product?.category?.slug;
+  const related = useProducts({ category }, 1, Boolean(category));
+  const relatedProducts = (related.data?.results ?? []).filter(p => p.id !== product?.id).slice(0, 4);
 
-  useEffect(() => {
-    const fetchProduct = async () => {
-      setLoading(true);
-      try {
-        const response = await productService.getBySlug(slug);
-        setProduct(response.data);
-        
-        // Fetch related products
-        if (response.data.category?.id) {
-          const relatedRes = await productService.getAll({ category: response.data.category.id });
-          setRelatedProducts((relatedRes.data.results || []).filter(p => p.id !== response.data.id).slice(0, 4));
-        }
-      } catch (error) {
-        console.error('Failed to fetch product:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProduct();
-  }, [slug]);
+  useEffect(() => setQuantity(1), [slug]);
 
   const handleAddToCart = async () => {
     await addItem(product.id, quantity);
@@ -60,7 +42,8 @@ const ProductDetail = () => {
     return (
       <div className="min-h-screen bg-gray-50 py-12">
         <div className="container-custom text-center">
-          <h1 className="text-3xl font-display font-bold">Product not found</h1>
+          {error?.status === 404 ? <h1 className="text-3xl font-display font-bold">Product not found</h1> :
+            <ErrorMessage message="Unable to load this product." onRetry={refetch} />}
         </div>
       </div>
     );
@@ -75,7 +58,7 @@ const ProductDetail = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-16">
           {/* Image Gallery */}
           <div>
-            <ProductImageGallery
+            <ProductImageGallery key={slug}
               mainImage={product.image}
               images={product.images || []}
               productName={product.name}

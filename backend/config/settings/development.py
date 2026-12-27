@@ -42,6 +42,7 @@ CORS_ALLOW_ALL_ORIGINS = True
 # ── Cache ─────────────────────────────────────────────────────────────────────
 # Dummy cache means every view is a cache miss locally — no Redis needed.
 CACHES = {
+    'catalog': CACHES['catalog'],
     'default': {
         'BACKEND': 'django.core.cache.backends.dummy.DummyCache',
     }

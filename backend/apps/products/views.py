@@ -59,9 +59,10 @@ class ProductViewSet(viewsets.ModelViewSet):
     ordering = ['-created_at']
     
     def get_queryset(self):
-        if self.request.user.is_staff:
-            return Product.objects.all().select_related('category')
-        return Product.objects.filter(is_active=True).select_related('category')
+        qs = Product.objects.select_related('category')
+        if self.action == 'retrieve':
+            qs = qs.prefetch_related('images')
+        return qs if self.request.user.is_staff else qs.filter(is_active=True)
     
     def get_serializer_class(self):
         if self.action == 'list':

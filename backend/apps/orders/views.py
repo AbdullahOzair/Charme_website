@@ -2,26 +2,24 @@
 Views for Cart and Order APIs.
 """
 
-from rest_framework import generics, status, viewsets
-from rest_framework.decorators import action
+from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.views import APIView
 from rest_framework.authentication import SessionAuthentication
 from rest_framework_simplejwt.authentication import JWTAuthentication
-from django.views.decorators.csrf import csrf_exempt
-from django.utils.decorators import method_decorator
-from decimal import Decimal
+from django.db import transaction
+from rest_framework.exceptions import ValidationError
+from .pricing import price_lines, quote
+from .checkout import place_order, CheckoutConflict
 
-from .models import Cart, CartItem, Order, OrderItem
+from .models import Cart, CartItem, Order
 from .serializers import (
-    CartSerializer, CartItemSerializer, AddToCartSerializer, UpdateCartItemSerializer,
+    CartSerializer, AddToCartSerializer, UpdateCartItemSerializer,
     OrderSerializer, CreateOrderSerializer, AddCustomDesignToCartSerializer
 )
 from apps.products.models import Product
-from apps.core.models import StoreSettings
-from apps.cart.models import Coupon
-from apps.cart.serializers import CouponSerializer
+
 
 
 def _guest_key(request):
@@ -29,19 +27,24 @@ def _guest_key(request):
     Stable id for a guest's cart. Prefer the client-supplied X-Guest-Cart header
     (cookie-free, works cross-domain); fall back to the Django session key.
     """
-    return request.headers.get('X-Guest-Cart') or request.session.session_key
+    key = request.headers.get('X-Guest-Cart') or request.session.session_key
+    if key and len(key) > 255:
+        raise ValidationError('Invalid cart identifier.')
+    return key
 
 
-def get_cart(request):
+@transaction.atomic
+def get_cart(request, user=None):
     """Get or create cart for user/guest, merging a guest cart into the user cart on login."""
     guest_key = _guest_key(request)
 
-    if request.user.is_authenticated:
-        user_cart, _ = Cart.objects.get_or_create(user=request.user)
+    user = user or request.user
+    if user.is_authenticated:
+        user_cart, _ = Cart.objects.select_for_update().get_or_create(user=user)
 
         # Merge a guest cart (by header or session) into the user's cart on login.
         if guest_key:
-            guest_cart = Cart.objects.filter(session_id=guest_key, user__isnull=True).first()
+            guest_cart = Cart.objects.select_for_update().filter(session_id=guest_key, user__isnull=True).first()
             if guest_cart:
                 for guest_item in guest_cart.items.all():
                     if guest_item.product_id is None:
@@ -95,13 +98,16 @@ class CartView(APIView):
         serializer = CartSerializer(cart, context={'request': request})
         return Response(serializer.data)
     
+    @transaction.atomic
     def post(self, request):
         """Add product to cart."""
         serializer = AddToCartSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
         cart = get_cart(request)
-        product = Product.objects.get(id=serializer.validated_data['product_id'])
+        product = Product.objects.filter(id=serializer.validated_data['product_id'], is_active=True).first()
+        if not product:
+            raise ValidationError('This product is unavailable.')
         quantity = serializer.validated_data['quantity']
         
         # Check stock
@@ -126,9 +132,11 @@ class CartView(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
             cart_item.save()
+        price_lines(cart)
         
         return Response(CartSerializer(cart, context={'request': request}).data, status=status.HTTP_201_CREATED)
     
+    @transaction.atomic
     def delete(self, request):
         """Clear cart."""
         cart = get_cart(request)
@@ -144,6 +152,7 @@ class CartItemView(APIView):
     authentication_classes = [JWTAuthentication, CsrfExemptSessionAuthentication]
     permission_classes = [AllowAny]
     
+    @transaction.atomic
     def patch(self, request, pk):
         """Update cart item quantity."""
         cart = get_cart(request)
@@ -158,7 +167,7 @@ class CartItemView(APIView):
         
         quantity = serializer.validated_data['quantity']
         
-        if quantity > item.product.stock:
+        if item.product_id and quantity > item.product.stock:
             return Response(
                 {'error': f'Only {item.product.stock} items available'},
                 status=status.HTTP_400_BAD_REQUEST
@@ -166,9 +175,10 @@ class CartItemView(APIView):
         
         item.quantity = quantity
         item.save()
-        
-        return Response(CartSerializer(cart).data)
+        price_lines(cart)
+        return Response(CartSerializer(cart, context={"request": request}).data)
     
+    @transaction.atomic
     def delete(self, request, pk):
         """Remove item from cart."""
         cart = get_cart(request)
@@ -179,7 +189,7 @@ class CartItemView(APIView):
         except CartItem.DoesNotExist:
             return Response({'error': 'Item not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        return Response(CartSerializer(cart).data)
+        return Response(CartSerializer(cart, context={"request": request}).data)
 
 
 class AddCustomDesignToCartView(APIView):
@@ -189,6 +199,7 @@ class AddCustomDesignToCartView(APIView):
     authentication_classes = [JWTAuthentication, CsrfExemptSessionAuthentication]
     permission_classes = [IsAuthenticated]
 
+    @transaction.atomic
     def post(self, request):
         from apps.customization.models import CustomDesign
 
@@ -207,16 +218,18 @@ class AddCustomDesignToCartView(APIView):
             )
 
         cart = get_cart(request)
-        cart_item = CartItem.objects.create(
+        if design.status == CustomDesign.STATUS_ORDERED:
+            raise ValidationError('Save a new copy of this design before ordering again.')
+        _, created = CartItem.objects.get_or_create(
             cart=cart,
             custom_design=design,
-            quantity=quantity,
+            defaults={'quantity': quantity},
         )
-
+        price_lines(cart)
 
         return Response(
             CartSerializer(cart, context={'request': request}).data,
-            status=status.HTTP_201_CREATED,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
 
 
@@ -237,108 +250,24 @@ class OrderListCreateView(generics.ListCreateAPIView):
         return OrderSerializer
     
     def get_queryset(self):
-        return Order.objects.filter(user=self.request.user)
+        return Order.objects.filter(user=self.request.user).select_related("payment").prefetch_related("items")
     
     def create(self, request, *args, **kwargs):
-        """Create order from cart."""
-        import logging
-        logger = logging.getLogger(__name__)
-        logger.info(f"Order creation request data: {request.data}")
-        
         serializer = CreateOrderSerializer(data=request.data)
-        if not serializer.is_valid():
-            logger.error(f"Order validation errors: {serializer.errors}")
-            return Response(
-                {'error': serializer.errors},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        cart = get_cart(request)
-        logger.info(f"Cart for user {request.user.id}: {cart.id}, items: {cart.items.count()}")
-        
-        if cart.is_empty:
-            return Response(
-                {'error': 'Cart is empty'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        
-        # Calculate subtotal using discounted prices
-        subtotal = sum(item.subtotal for item in cart.items.all())
-        
-        # Get shipping settings
-        settings = StoreSettings.get_settings()
-        shipping_cost = Decimal('0') if subtotal >= settings.free_shipping_threshold else settings.shipping_cost
-        
-        # Apply coupon if provided
-        discount = Decimal('0')
-        coupon_code = serializer.validated_data.get('coupon_code', '').strip().upper()
-        coupon = None
-        
-        if coupon_code:
-            from django.utils import timezone
-            now = timezone.now()
-            try:
-                coupon = Coupon.objects.get(
-                    code__iexact=coupon_code,
-                    is_active=True,
-                    valid_from__lte=now,
-                    valid_until__gte=now
-                )
-                if not (coupon.usage_limit and coupon.times_used >= coupon.usage_limit):
-                    if subtotal >= coupon.minimum_order_amount:
-                        discount = coupon.calculate_discount(subtotal)
-                        # Free shipping coupon
-                        if coupon.discount_type == 'free_shipping':
-                            shipping_cost = Decimal('0')
-                        # Increment usage
-                        coupon.times_used += 1
-                        coupon.save()
-            except Coupon.DoesNotExist:
-                pass
-        
-        total = subtotal - discount + shipping_cost
-        
-        # Create order
-        order = Order.objects.create(
-            user=request.user,
-            shipping_name=serializer.validated_data['shipping_name'],
-            shipping_address=serializer.validated_data['shipping_address'],
-            shipping_city=serializer.validated_data['shipping_city'],
-            shipping_phone=serializer.validated_data['shipping_phone'],
-            notes=serializer.validated_data.get('notes', ''),
-            subtotal=subtotal,
-            shipping_cost=shipping_cost,
-            total=total
-        )
-        
-        # Create order items from cart using discounted prices
-        for cart_item in cart.items.all():
-            if cart_item.custom_design:
-                OrderItem.objects.create(
-                    order=order,
-                    product=None,
-                    product_name=f"Custom Jewelry — {cart_item.custom_design.name}",
-                    product_price=cart_item.custom_design.total_price,
-                    quantity=cart_item.quantity,
-                )
-                # Mark design as ordered only after a real order is placed
-                cart_item.custom_design.status = 'ordered'
-                cart_item.custom_design.save(update_fields=['status'])
-            else:
-                OrderItem.objects.create(
-                    order=order,
-                    product=cart_item.product,
-                    product_name=cart_item.product.name,
-                    product_price=cart_item.product.final_price,
-                    quantity=cart_item.quantity,
-                )
-                cart_item.product.stock -= cart_item.quantity
-                cart_item.product.save()
-        
-        # Clear cart
-        cart.items.all().delete()
-        
-        return Response(OrderSerializer(order).data, status=status.HTTP_201_CREATED)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        if data['payment_method'] != 'cod' and not Order.objects.filter(
+            checkout_key=data['checkout_key'], user=request.user
+        ).exists():
+            from apps.payments import raast
+            enabled = raast.available() if data['payment_method'] == 'raast' else raast.capabilities().get('CYBERSOURCE')
+            if not enabled:
+                return Response({'error': 'Online payment is unavailable. Please choose Cash on Delivery.'}, status=400)
+        try:
+            order, created = place_order(request, serializer.validated_data, get_cart)
+        except CheckoutConflict as exc:
+            return Response(exc.data, status=status.HTTP_409_CONFLICT)
+        return Response(OrderSerializer(order).data, status=201 if created else 200)
 
 
 class OrderDetailView(generics.RetrieveAPIView):
@@ -350,7 +279,11 @@ class OrderDetailView(generics.RetrieveAPIView):
     lookup_field = 'order_number'
     
     def get_queryset(self):
-        return Order.objects.filter(user=self.request.user)
+        return Order.objects.filter(user=self.request.user).select_related("payment").prefetch_related("items")
+
+
+class CheckoutRecoveryView(OrderDetailView):
+    lookup_field = 'checkout_key'
 
 
 # =============================================================================
@@ -365,176 +298,18 @@ class CartSummaryView(APIView):
     permission_classes = [AllowAny]
     
     def get(self, request):
-        cart = get_cart(request)
-        coupon_code = request.query_params.get('coupon', '').strip().upper()
-        
-        items = list(cart.items.select_related('product').all())
-        
-        # Calculate subtotal using discounted prices
-        subtotal = sum(item.subtotal for item in items)
-        discount = Decimal('0')
-        coupon = None
-        
-        # Apply coupon if provided
-        if coupon_code:
-            from django.utils import timezone
-            now = timezone.now()
-            try:
-                coupon = Coupon.objects.get(
-                    code__iexact=coupon_code,
-                    is_active=True,
-                    valid_from__lte=now,
-                    valid_until__gte=now
-                )
-                # Check usage limits
-                if not (coupon.usage_limit and coupon.times_used >= coupon.usage_limit):
-                    # Check minimum order amount
-                    if subtotal >= coupon.minimum_order_amount:
-                        discount = coupon.calculate_discount(subtotal)
-            except Coupon.DoesNotExist:
-                coupon = None
-        
-        # Get shipping settings from admin
-        settings = StoreSettings.get_settings()
-        shipping_threshold = settings.free_shipping_threshold
-        shipping_cost = Decimal('0') if subtotal >= shipping_threshold else settings.shipping_cost
-        
-        # Free shipping coupon
-        if coupon and coupon.discount_type == 'free_shipping':
-            shipping_cost = Decimal('0')
-        
-        total = subtotal - discount + shipping_cost
-        
-        # Build item data with pricing details
-        items_data = []
-        for item in items:
-            if item.custom_design:
-                design = item.custom_design
-                preview = None
-                if design.preview_image:
-                    preview = request.build_absolute_uri(design.preview_image.url)
-                items_data.append({
-                    'id': item.id,
-                    'item_type': 'custom_design',
-                    'product_id': None,
-                    'product_name': f"Custom Jewelry — {design.name}",
-                    'product_slug': None,
-                    'product_image': preview,
-                    'product_price': str(design.total_price),
-                    'original_price': str(design.total_price),
-                    'is_on_sale': False,
-                    'discount_percent': '0',
-                    'quantity': item.quantity,
-                    'subtotal': str(item.subtotal),
-                })
-            else:
-                product = item.product
-                items_data.append({
-                    'id': item.id,
-                    'item_type': 'product',
-                    'product_id': product.id,
-                    'product_name': product.name,
-                    'product_slug': product.slug,
-                    'product_image': request.build_absolute_uri(product.image.url) if product.image else None,
-                    'product_price': str(product.final_price),
-                    'original_price': str(product.price),
-                    'is_on_sale': product.is_on_sale,
-                    'discount_percent': str(product.discount_percent) if product.discount_percent else '0',
-                    'quantity': item.quantity,
-                    'subtotal': str(item.subtotal),
-                })
-        
-        return Response({
-            'success': True,
-            'data': {
-                'items': items_data,
-                'item_count': len(items),
-                'subtotal': str(subtotal),
-                'discount': str(discount),
-                'coupon': CouponSerializer(coupon).data if coupon else None,
-                'shipping_cost': str(shipping_cost),
-                'free_shipping_threshold': str(shipping_threshold),
-                'total': str(total)
-            }
-        })
+        code = request.query_params.get('coupon', '').strip()
+        _, _, summary = quote(get_cart(request), code)
+        return Response({'success': True, 'data': summary})
 
 
 class ApplyCouponView(APIView):
-    """
-    POST /api/v1/cart/apply-coupon/  - Validate and apply coupon
-    """
     authentication_classes = [JWTAuthentication, CsrfExemptSessionAuthentication]
     permission_classes = [AllowAny]
-    
-    def post(self, request):
-        code = request.data.get('code', '').strip().upper()
-        
-        if not code:
-            return Response({
-                'success': False,
-                'error': 'Coupon code is required'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        cart = get_cart(request)
-        subtotal = cart.total_price
-        
-        if subtotal == 0:
-            return Response({
-                'success': False,
-                'error': 'Cart is empty'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Validate coupon
-        from django.utils import timezone
-        now = timezone.now()
-        
-        try:
-            coupon = Coupon.objects.get(code__iexact=code)
-        except Coupon.DoesNotExist:
-            return Response({
-                'success': False,
-                'error': 'Invalid coupon code'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Check if active
-        if not coupon.is_active:
-            return Response({
-                'success': False,
-                'error': 'This coupon is no longer active'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Check validity period
-        if now < coupon.valid_from or now > coupon.valid_until:
-            return Response({
-                'success': False,
-                'error': 'This coupon has expired'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Check usage limit
-        if coupon.usage_limit and coupon.times_used >= coupon.usage_limit:
-            return Response({
-                'success': False,
-                'error': 'This coupon has reached its usage limit'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Check minimum order amount
-        if subtotal < coupon.minimum_order_amount:
-            return Response({
-                'success': False,
-                'error': f'Minimum order amount of Rs. {coupon.minimum_order_amount} required'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Calculate discount
-        discount = coupon.calculate_discount(subtotal)
-        
-        return Response({
-            'success': True,
-            'message': 'Coupon applied successfully',
-            'data': {
-                'coupon': CouponSerializer(coupon).data,
-                'discount': str(discount),
-                'subtotal': str(subtotal),
-                'new_subtotal': str(subtotal - discount)
-            }
-        })
 
+    def post(self, request):
+        code = request.data.get('code')
+        if not isinstance(code, str) or not code.strip() or len(code) > 50:
+            raise ValidationError('Enter a valid coupon code.')
+        _, _, summary = quote(get_cart(request), code.strip())
+        return Response({'success': True, 'data': summary})

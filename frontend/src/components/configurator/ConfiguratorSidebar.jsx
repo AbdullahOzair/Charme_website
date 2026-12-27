@@ -41,7 +41,7 @@ const Section = ({ id, label, open, onToggle, children }) => (
 );
 
 const ConfiguratorSidebar = () => {
-  const { categories, beads, chains, charms, materials, colors, loading, error } =
+  const { categories, beads, chains, charms, materials, colors, loading, error, refetch } =
     useJewelryAssets();
 
   // When the charm catalog (re)loads, refresh placed charms' config so admin
@@ -69,6 +69,7 @@ const ConfiguratorSidebar = () => {
       <div className="rounded-lg border border-red-200 bg-red-50 p-4">
         <p className="text-sm font-medium text-red-700 mb-1">Failed to load</p>
         <p className="text-xs text-red-600">{error}</p>
+        <button type="button" className="btn-outline mt-3" onClick={() => refetch()}>Try again</button>
       </div>
     );
   }

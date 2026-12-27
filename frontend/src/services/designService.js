@@ -3,7 +3,7 @@ import api from './api';
 
 /**
  * POST /api/v1/customization/save/
- * payload: { name, config_json, total_price, preview_image_base64? }
+ * payload: { name, config_json, preview_image_base64? }
  * Returns: { id, name, status, preview_image_url }
  */
 export const saveDesign = async (payload) => {

@@ -4,6 +4,7 @@ Supports: Stripe, EasyPaisa, JazzCash, Cash on Delivery
 """
 
 from rest_framework import status
+from django.db import transaction
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAdminUser, AllowAny
@@ -13,7 +14,6 @@ from django.shortcuts import get_object_or_404
 import stripe
 import hashlib
 import hmac
-import json
 import datetime
 
 from .models import Payment
@@ -29,6 +29,16 @@ from apps.orders.models import Order
 # =============================================================================
 # STRIPE PAYMENT VIEWS
 # =============================================================================
+
+class LegacyPaymentDisabled(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response({'error': 'This payment route is disabled.'}, status=410)
+
+    post = get
+
 
 class StripePaymentView(APIView):
     """Create Stripe payment intent."""
@@ -81,6 +91,8 @@ class StripeWebhookView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
+        if not settings.STRIPE_WEBHOOK_SECRET:
+            return Response(status=503)
         payload = request.body
         sig_header = request.META.get('HTTP_STRIPE_SIGNATURE')
         
@@ -104,19 +116,22 @@ class StripeWebhookView(APIView):
     
     def _handle_success(self, transaction_id):
         try:
-            payment = Payment.objects.get(transaction_id=transaction_id)
+            payment = Payment.objects.get(transaction_id=transaction_id, method=Payment.Method.STRIPE)
             payment.status = Payment.Status.SUCCEEDED
             payment.save()
-            payment.order.status = Order.Status.PAID
-            payment.order.save()
+            if payment.order.status == Order.Status.PENDING:
+                payment.order.status = Order.Status.PAID
+                payment.order.save(update_fields=['status', 'updated_at'])
         except Payment.DoesNotExist:
             pass
     
     def _handle_failure(self, transaction_id, error_msg):
         try:
-            payment = Payment.objects.get(transaction_id=transaction_id)
+            payment = Payment.objects.get(transaction_id=transaction_id, method=Payment.Method.STRIPE)
+            if payment.status in (Payment.Status.SUCCEEDED, Payment.Status.REFUNDED):
+                return
             payment.status = Payment.Status.FAILED
-            payment.error_message = error_msg
+            payment.error_message = 'Stripe payment failed'
             payment.save()
         except Payment.DoesNotExist:
             pass
@@ -353,14 +368,19 @@ class CODPaymentView(APIView):
     """Create Cash on Delivery payment."""
     permission_classes = [IsAuthenticated]
 
+    @transaction.atomic
     def post(self, request):
         serializer = CODPaymentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
         order_id = serializer.validated_data['order_id']
         phone = serializer.validated_data.get('phone', '')
-        order = get_object_or_404(Order, id=order_id, user=request.user)
+        order = get_object_or_404(Order.objects.select_for_update(), id=order_id, user=request.user)
         
+        if hasattr(order, 'payment') and order.payment.method == Payment.Method.COD:
+            return Response(PaymentSerializer(order.payment).data)
+        if order.checkout_key or order.status != Order.Status.PENDING:
+            return Response({'error': 'This order cannot change payment method.'}, status=400)
         if hasattr(order, 'payment'):
             return Response(
                 {'error': 'Payment already exists for this order'},
@@ -397,12 +417,15 @@ class ManualVerificationView(APIView):
     """Manually verify payment (for EasyPaisa/JazzCash)."""
     permission_classes = [IsAdminUser]
 
+    @transaction.atomic
     def post(self, request, payment_id):
         serializer = ManualVerificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
-        payment = get_object_or_404(Payment, id=payment_id)
-        
+        payment = get_object_or_404(
+            Payment.objects.select_for_update(), id=payment_id,
+            method__in=[Payment.Method.COD, Payment.Method.JAZZCASH, Payment.Method.EASYPAISA],
+        )
         if payment.status == Payment.Status.SUCCEEDED:
             return Response(
                 {'error': 'Payment already verified'},
@@ -418,12 +441,14 @@ class ManualVerificationView(APIView):
             payment.reference_number = reference
             payment.verified_by = request.user
             payment.verified_at = timezone.now()
+            payment.completed_at = payment.verified_at
             payment.notes = notes
             payment.save()
-            
+
             # Update order status
-            payment.order.status = Order.Status.PAID
-            payment.order.save()
+            if payment.order.status == Order.Status.PENDING:
+                payment.order.status = Order.Status.PAID
+                payment.order.save(update_fields=['status', 'updated_at'])
             
             return Response({
                 'status': 'approved',

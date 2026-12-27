@@ -108,3 +108,14 @@ class PasswordResetCode(models.Model):
 
     def is_valid(self):
         return (not self.is_used) and (not self.is_expired) and (self.attempts < self.MAX_ATTEMPTS)
+
+
+class GoogleIdentity(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='google_identity')
+    subject = models.CharField(max_length=255, unique=True)
+    linked_at = models.DateTimeField(auto_now_add=True)
+
+
+class UsedGoogleNonce(models.Model):
+    digest = models.CharField(max_length=64, primary_key=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)

@@ -10,7 +10,7 @@ import { TrashIcon, MinusIcon, PlusIcon, SparklesIcon } from '@heroicons/react/2
 const Cart = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuthStore();
-  const { items, totalPrice, fetchCart, updateItem, removeItem, isLoading } = useCartStore();
+  const { cart, items, totalPrice, fetchCart, updateItem, removeItem, isLoading } = useCartStore();
 
   useEffect(() => {
     fetchCart();
@@ -63,7 +63,7 @@ const Cart = () => {
           <div className="lg:col-span-2 space-y-4">
             {items.map((item) =>
               item.item_type === 'custom_design'
-                ? <CustomDesignCartItem key={item.id} item={item} onRemove={removeItem} />
+                ? <CustomDesignCartItem key={item.id} item={item} onQtyChange={handleQuantityChange} onRemove={removeItem} />
                 : <RegularCartItem key={item.id} item={item} onQtyChange={handleQuantityChange} onRemove={removeItem} />
             )}
           </div>
@@ -88,7 +88,8 @@ const Cart = () => {
                 </div>
               </div>
 
-              <button onClick={handleCheckout} className="btn-primary w-full">
+              {cart?.availability_error && <p role="alert" className="text-red-700 mb-3">{cart.availability_error}</p>}
+              <button onClick={handleCheckout} disabled={Boolean(cart?.availability_error)} className="btn-primary w-full">
                 Proceed to Checkout
               </button>
 
@@ -153,7 +154,7 @@ const RegularCartItem = ({ item, onQtyChange, onRemove }) => (
 );
 
 // ─── Custom design cart item ──────────────────────────────────────────────────
-const CustomDesignCartItem = ({ item, onRemove }) => {
+const CustomDesignCartItem = ({ item, onQtyChange, onRemove }) => {
   const d = item.design_details || {};
   const fmt = (v) => Number(v).toLocaleString('en-PK');
 
@@ -270,7 +271,15 @@ const CustomDesignCartItem = ({ item, onRemove }) => {
 
         <div className="text-right flex-shrink-0">
           <p className="font-semibold text-lg">Rs. {fmt(item.subtotal)}</p>
-          <p className="text-xs text-gray-500 mt-1">Qty: {item.quantity}</p>
+          <div className="flex items-center justify-end gap-2 mt-2">
+            <button aria-label="Decrease quantity" disabled={item.quantity <= 1}
+              onClick={() => onQtyChange(item.id, item.quantity - 1)} className="p-1 border rounded-lg">
+              <MinusIcon className="w-4 h-4" />
+            </button>
+            <span>{item.quantity}</span>
+            <button aria-label="Increase quantity" onClick={() => onQtyChange(item.id, item.quantity + 1)}
+              className="p-1 border rounded-lg"><PlusIcon className="w-4 h-4" /></button>
+          </div>
         </div>
       </div>
     </div>

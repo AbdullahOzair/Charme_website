@@ -11,7 +11,7 @@ import { addToCart } from '../../services/designService';
  *
  * Flow:
  *   1. If savedDesignId is null  → calls onNeedSave() so Configurator opens SaveDesignModal.
- *   2. If savedDesignId exists   → POSTs to /api/v1/cart/items/, toasts, redirects to /cart.
+ *   2. If savedDesignId exists   → POSTs to /api/v1/cart/custom/, toasts, redirects to /cart.
  */
 const AddToCartButton = ({ onNeedSave }) => {
   const savedDesignId = useConfiguratorStore((s) => s.savedDesignId);
@@ -34,7 +34,7 @@ const AddToCartButton = ({ onNeedSave }) => {
         err.response?.status === 401
           ? 'Please log in to add items to cart.'
           : err.response?.data?.detail ??
-            err.response?.data?.error ??
+            err.response?.data?.error?.message ??
             'Failed to add to cart.';
       toast.error(msg);
       console.error('AddToCartButton:', err);

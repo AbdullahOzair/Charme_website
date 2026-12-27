@@ -26,6 +26,9 @@ class RegisterSerializer(serializers.ModelSerializer):
         fields = ['email', 'password', 'password_confirm', 'first_name', 'last_name', 'phone']
     
     def validate(self, data):
+        data['email'] = data['email'].lower()
+        if User.objects.filter(email__iexact=data['email']).exists():
+            raise serializers.ValidationError({'email': 'An account already exists for this email.'})
         if data['password'] != data['password_confirm']:
             raise serializers.ValidationError({'password_confirm': 'Passwords do not match'})
         return data

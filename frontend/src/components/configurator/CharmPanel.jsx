@@ -1,3 +1,4 @@
+import { resized } from '../../services/productImages';
 // frontend/src/components/configurator/CharmPanel.jsx
 import { useState } from 'react';
 import useConfiguratorStore, { MAX_CHARMS } from '../../stores/configuratorStore';
@@ -139,7 +140,7 @@ const CharmPanel = ({ charms }) => {
                 {/* Charm image is the focus */}
                 {thumb ? (
                   <img
-                    src={thumb}
+                    loading="lazy" decoding="async" src={resized(thumb, 240)}
                     alt={charm.name}
                     className="w-full aspect-square object-contain rounded-md mb-1.5"
                   />

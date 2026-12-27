@@ -28,7 +28,9 @@ def delete_expired_designs(user=None):
     removing each preview image file first. Returns the number deleted.
     """
     cutoff = timezone.now() - timedelta(days=EXPIRY_DAYS)
-    qs = CustomDesign.objects.filter(created_at__lt=cutoff)
+    qs = CustomDesign.objects.filter(created_at__lt=cutoff, cart_items__isnull=True).exclude(
+        status=CustomDesign.STATUS_ORDERED
+    )
     if user is not None:
         qs = qs.filter(user=user)
 

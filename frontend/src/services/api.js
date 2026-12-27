@@ -51,6 +51,8 @@ const clearAuthTokens = () => {
 };
 
 // Create axios instance
+const isSignIn = url => /^\/auth\/(?:google|register|login)\//.test(url);
+
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -77,7 +79,7 @@ const getGuestCartId = () => {
 api.interceptors.request.use(
   (config) => {
     const token = getStoredToken('access_token');
-    if (token) {
+    if (token && !isSignIn(config.url)) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     config.headers['X-Guest-Cart'] = getGuestCartId();
@@ -93,7 +95,7 @@ api.interceptors.response.use(
     const originalRequest = error.config;
 
     // If 401 and not already retried
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && !originalRequest._retry && !isSignIn(originalRequest.url)) {
       originalRequest._retry = true;
 
       try {
@@ -128,6 +130,12 @@ export default api;
 
 // Auth
 export const authService = {
+  googleNonce: (signal) => api.post('/auth/google/nonce/', {}, {
+    headers: { 'X-FlairCharmz-Auth': 'google' }, signal, timeout: 75000,
+  }),
+  google: (data) => api.post('/auth/google/', data, {
+    headers: { 'X-FlairCharmz-Auth': 'google' }, timeout: 75000,
+  }),
   register: (data) => api.post('/auth/register/', data),
   login: (data) => api.post('/auth/login/', data),
   logout: (refreshToken) => api.post('/auth/logout/', { refresh: refreshToken }),
@@ -168,13 +176,20 @@ export const cartService = {
 // Orders
 export const orderService = {
   create: (data) => api.post('/orders/', data),
-  getAll: () => api.get('/orders/'),
+  getAll: (page = 1) => api.get('/orders/', { params: { page } }),
+  recoverCheckout: (key) => api.get(`/orders/checkout/${key}/`),
   getById: (id) => api.get(`/orders/${id}/`),
   cancel: (id) => api.post(`/orders/${id}/cancel/`),
 };
 
 // Payments
 export const paymentService = {
+  capabilities: (signal) => api.get('/payments/safepay/capabilities/', { signal }),
+  startRaast: (number, payer) => api.post('/payments/safepay/' + encodeURIComponent(number) + '/raast/', payer),
+  startSafepay: (number) =>
+    api.post(`/payments/safepay/${encodeURIComponent(number)}/checkout/`),
+  safepayStatus: (number, signal) =>
+    api.get(`/payments/safepay/${encodeURIComponent(number)}/status/`, { signal }),
   // Stripe
   createStripePayment: (orderId) => api.post('/payments/stripe/', { order_id: orderId }),
   

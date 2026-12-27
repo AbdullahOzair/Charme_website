@@ -48,15 +48,21 @@ class CustomDesignViewSet(viewsets.ModelViewSet):
         return CustomDesign.objects.filter(user=self.request.user)
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        serializer.save(user=self.request.user, status=CustomDesign.STATUS_SAVED)
+
+    def perform_destroy(self, instance):
+        from rest_framework.exceptions import ValidationError
+        if instance.cart_items.exists() or instance.status == CustomDesign.STATUS_ORDERED:
+            raise ValidationError('This design belongs to a cart or order.')
+        instance.delete()
 
 
 class SaveDesignView(APIView):
     """
     POST /api/v1/customization/save/
-    Accepts { name, config_json, total_price, preview_image_base64 }.
+    Accepts { name, config_json, preview_image_base64 }. The catalog determines the price.
     Decodes the base64 PNG, saves it to media/designs/previews/, creates a
-    CustomDesign with status='saved', and returns { id, name, status, preview_image_url }.
+    CustomDesign with status='saved', and returns { id, name, total_price, status, preview_image_url }.
     """
     permission_classes = [IsAuthenticated]
 
@@ -81,6 +87,7 @@ class SaveDesignView(APIView):
             {
                 'id': design.id,
                 'name': design.name,
+                'total_price': str(design.total_price),
                 'status': design.status,
                 'preview_image_url': preview_url,
             },

@@ -176,6 +176,17 @@ const useConfiguratorStore = create((set) => ({
     }),
 }));
 
+// The saved ID is valid only for the exact configuration that was saved.
+// This also covers direct setState calls from the configurator controls.
+const designFields = ['category', 'braceletLength', 'selectedBeads', 'selectedChain',
+  'selectedCharms', 'selectedMaterial', 'selectedColor', 'charmRingColor'];
+useConfiguratorStore.subscribe((current, previous) => {
+  if (current.savedDesignId && current.savedDesignId === previous.savedDesignId &&
+      designFields.some((field) => current[field] !== previous[field])) {
+    useConfiguratorStore.setState({ savedDesignId: null });
+  }
+});
+
 export default useConfiguratorStore;
 
 // ── Individual selectors ──────────────────────────────────────────────────────

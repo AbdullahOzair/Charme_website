@@ -66,4 +66,4 @@ class CharmViewSet(viewsets.ReadOnlyModelViewSet):
     ordering = ['name']
 
     def get_queryset(self):
-        return Charm.objects.filter(is_active=True).select_related('material', 'color')
+        return Charm.objects.filter(is_active=True).select_related('material', 'color').prefetch_related('variants')

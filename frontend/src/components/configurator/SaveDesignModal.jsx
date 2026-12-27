@@ -1,5 +1,7 @@
 // frontend/src/components/configurator/SaveDesignModal.jsx
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import useAuthStore from '../../stores/authStore';
 import { X, Save, CheckCircle, AlertCircle, ImageOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useConfiguratorStore from '../../stores/configuratorStore';
@@ -15,9 +17,11 @@ const SaveDesignModal = ({ canvasRef, onClose }) => {
     selectedCharms,
     selectedMaterial,
     selectedColor,
+    charmRingColor,
     totalPrice,
   } = useConfiguratorStore();
 
+  const signedIn = useAuthStore(state => state.isAuthenticated);
   const { capturePreview } = useCanvasCapture(canvasRef);
 
   const defaultName = `Design ${new Date().toLocaleDateString('en-PK')}`;
@@ -50,6 +54,7 @@ const SaveDesignModal = ({ canvasRef, onClose }) => {
     setSaving(true);
 
     const config_json = {
+      charmRingColor,
       category:        category?.id ?? null,
       braceletLength:  braceletLength ?? null,
       selectedBeads:   selectedBeads.map((b) => b.id),
@@ -65,12 +70,17 @@ const SaveDesignModal = ({ canvasRef, onClose }) => {
       const result = await saveDesign({
         name: name.trim(),
         config_json,
-        total_price: totalPrice,
         preview_image_base64: previewUrl ?? '',
       });
 
       // Persist design ID globally so AddToCartButton can use it immediately
-      useConfiguratorStore.setState({ savedDesignId: result.id });
+      const current = useConfiguratorStore.getState();
+      if (current.selectedBeads === selectedBeads && current.selectedChain === selectedChain &&
+          current.selectedCharms === selectedCharms && current.charmRingColor === charmRingColor &&
+          current.selectedMaterial === selectedMaterial && current.selectedColor === selectedColor &&
+          current.braceletLength === braceletLength && current.category === category) {
+        useConfiguratorStore.setState({ savedDesignId: result.id, totalPrice: Number(result.total_price) });
+      }
       setSavedId(result.id);
       toast.success('Design saved!');
     } catch (err) {
@@ -78,7 +88,7 @@ const SaveDesignModal = ({ canvasRef, onClose }) => {
         err.response?.status === 401
           ? 'Please log in to save your design.'
           : err.response?.data?.detail ??
-            err.response?.data?.error ??
+            err.response?.data?.error?.message ??
             err.message ??
             'Failed to save design.';
       setError(msg);
@@ -200,7 +210,12 @@ const SaveDesignModal = ({ canvasRef, onClose }) => {
                 >
                   Cancel
                 </button>
-                <button
+                {!signedIn ? (
+                  <Link to="/login" state={{ from: { pathname: '/configurator', resumeDesign: true } }}
+                    className="flex-1 text-center py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold">
+                    Sign in to save
+                  </Link>
+                ) : <button
                   onClick={handleSave}
                   disabled={saving || !name.trim()}
                   className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
@@ -216,7 +231,7 @@ const SaveDesignModal = ({ canvasRef, onClose }) => {
                       Save Design
                     </>
                   )}
-                </button>
+                </button>}
               </div>
             </>
           )}

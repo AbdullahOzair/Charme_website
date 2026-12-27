@@ -1,3 +1,4 @@
+import { resized } from '../../services/productImages';
 // frontend/src/components/configurator/ChainSelector.jsx
 import useConfiguratorStore from '../../stores/configuratorStore';
 
@@ -35,7 +36,7 @@ const ChainSelector = ({ chains }) => {
           >
             {chain.thumbnail ? (
               <img
-                src={chain.thumbnail}
+                loading="lazy" decoding="async" src={resized(chain.thumbnail, 240)}
                 alt={chain.name}
                 className="w-12 h-12 object-cover rounded-md flex-shrink-0"
               />

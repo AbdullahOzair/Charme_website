@@ -69,7 +69,7 @@ class ProductCreateUpdateSerializer(serializers.ModelSerializer):
     """Serializer for creating/updating products."""
     
     class Meta:
-        model = Product, 'is_on_sale', 'discount_percent'
+        model = Product
         fields = [
             'name', 'description', 'price', 'stock', 
             'image', 'category', 'is_active'

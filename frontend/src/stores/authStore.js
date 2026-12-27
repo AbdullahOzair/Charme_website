@@ -5,6 +5,32 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { authService } from '../services/api';
 
+async function authenticate(method, data, set) {
+  set({ isLoading: true, error: null });
+  try {
+    const { data: { user, access, refresh } } = await authService[method](data);
+    localStorage.setItem('access_token', access);
+    localStorage.setItem('refresh_token', refresh);
+    set({ user, accessToken: access, refreshToken: refresh, isAuthenticated: true });
+    return { success: true };
+  } catch (error) {
+    const response = error.response;
+    const detail = response?.data?.error;
+    const fields = detail?.details || response?.data;
+    const validation = method === 'register' && ['email', 'password', 'password_confirm', 'phone', 'first_name', 'last_name']
+      .map(field => fields?.[field]?.[0]).find(value => typeof value === 'string');
+    const message = response?.status === 429
+      ? 'Please wait a moment before trying again.'
+      : !response || response.status >= 500
+      ? "We're having a little trouble connecting. Please try again shortly."
+      : typeof detail === 'string' ? detail : validation || detail?.message || "We couldn't sign you in. Please try again.";
+    set({ error: message });
+    return { success: false, error: message, linkRequired: response?.data?.link_required };
+  } finally {
+    set({ isLoading: false });
+  }
+}
+
 const useAuthStore = create(
   persist(
     (set) => ({
@@ -15,57 +41,9 @@ const useAuthStore = create(
       isLoading: false,
       error: null,
 
-      // Login
-      login: async (credentials) => {
-        set({ isLoading: true, error: null });
-        try {
-          const response = await authService.login(credentials);
-          const { user, access, refresh } = response.data;
-
-          localStorage.setItem('access_token', access);
-          localStorage.setItem('refresh_token', refresh);
-
-          set({
-            user,
-            accessToken: access,
-            refreshToken: refresh,
-            isAuthenticated: true,
-            isLoading: false,
-          });
-
-          return { success: true };
-        } catch (error) {
-          const errorMsg = error.response?.data?.detail || 'Login failed';
-          set({ isLoading: false, error: errorMsg });
-          return { success: false, error: errorMsg };
-        }
-      },
-
-      // Register
-      register: async (userData) => {
-        set({ isLoading: true, error: null });
-        try {
-          const response = await authService.register(userData);
-          const { user, access, refresh } = response.data;
-
-          localStorage.setItem('access_token', access);
-          localStorage.setItem('refresh_token', refresh);
-
-          set({
-            user,
-            accessToken: access,
-            refreshToken: refresh,
-            isAuthenticated: true,
-            isLoading: false,
-          });
-
-          return { success: true };
-        } catch (error) {
-          const errorMsg = error.response?.data?.email?.[0] || 'Registration failed';
-          set({ isLoading: false, error: errorMsg });
-          return { success: false, error: errorMsg };
-        }
-      },
+      login: (data) => authenticate('login', data, set),
+      register: (data) => authenticate('register', data, set),
+      google: (data) => authenticate('google', data, set),
 
       // Logout
       logout: async () => {

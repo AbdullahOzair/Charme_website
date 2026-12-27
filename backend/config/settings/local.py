@@ -20,8 +20,10 @@ CORS_ALLOW_ALL_ORIGINS = True
 # Email - Use console backend for development
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
-# Disable caching in development
+catalog_cache = CACHES['catalog']
+# Disable session and application caching in development
 CACHES = {
+    'catalog': catalog_cache,
     'default': {
         'BACKEND': 'django.core.cache.backends.dummy.DummyCache',
     }

@@ -5,7 +5,7 @@ URL configuration for Cart and Orders.
 from django.urls import path
 from .views import (
     CartView, CartItemView, AddCustomDesignToCartView,
-    OrderListCreateView, OrderDetailView,
+    OrderListCreateView, OrderDetailView, CheckoutRecoveryView,
     CartSummaryView, ApplyCouponView
 )
 
@@ -19,6 +19,7 @@ urlpatterns = [
     
     # Orders
     path('orders/', OrderListCreateView.as_view(), name='order-list'),
+    path('orders/checkout/<uuid:checkout_key>/', CheckoutRecoveryView.as_view(), name='checkout-recovery'),
     path('orders/<str:order_number>/', OrderDetailView.as_view(), name='order-detail'),
 ]
 

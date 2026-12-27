@@ -82,6 +82,15 @@ class Order(models.Model):
         DELIVERED = 'delivered', 'Delivered'
         CANCELLED = 'cancelled', 'Cancelled'
 
+    checkout_key = models.UUIDField(unique=True, null=True, editable=False)
+    checkout_digest = models.CharField(max_length=64, blank=True, editable=False)
+    customer_email = models.EmailField(blank=True)
+    coupon = models.ForeignKey('cart.Coupon', on_delete=models.SET_NULL, null=True, blank=True)
+    coupon_code = models.CharField(max_length=50, blank=True)
+    discount = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0'))
+    reserved_until = models.DateTimeField(null=True, blank=True, db_index=True)
+    released_at = models.DateTimeField(null=True, blank=True)
+
     order_number = models.CharField(max_length=20, unique=True, editable=False)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -134,6 +143,8 @@ class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='items')
     product = models.ForeignKey('products.Product', on_delete=models.SET_NULL, null=True)
     product_name = models.CharField(max_length=200)
+    customization = models.JSONField(default=dict, blank=True, editable=False)
+    inventory = models.JSONField(default=dict, blank=True, editable=False)
     product_price = models.DecimalField(max_digits=10, decimal_places=2)
     quantity = models.PositiveIntegerField(default=1)
 

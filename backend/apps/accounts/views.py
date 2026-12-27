@@ -40,6 +40,8 @@ class RegisterView(generics.CreateAPIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         
+        from apps.orders.views import get_cart
+        get_cart(request, user)
         refresh = RefreshToken.for_user(user)
         return Response({
             'user': UserSerializer(user).data,
@@ -58,48 +60,9 @@ class LoginView(TokenObtainPairView):
         
         # Merge guest cart with user cart after successful login
         if response.status_code == 200:
-            self._merge_guest_cart_to_user(request)
-        
+            from apps.orders.views import get_cart
+            get_cart(request, User.objects.get(pk=response.data['user']['id']))
         return response
-    
-    def _merge_guest_cart_to_user(self, request):
-        """Merge guest session cart into authenticated user's cart."""
-        from apps.orders.models import Cart, CartItem
-        
-        # Get guest cart from session
-        session_id = request.session.session_key
-        if not session_id:
-            return
-        
-        try:
-            guest_cart = Cart.objects.get(session_id=session_id, user__isnull=True)
-            if guest_cart.items.count() == 0:
-                return
-            
-            # Get user from validated data
-            user_email = request.data.get('email')
-            user = User.objects.get(email=user_email)
-            
-            # Get or create user cart
-            user_cart, _ = Cart.objects.get_or_create(user=user)
-            
-            # Merge items
-            for guest_item in guest_cart.items.all():
-                user_item, created = CartItem.objects.get_or_create(
-                    cart=user_cart,
-                    product=guest_item.product,
-                    defaults={'quantity': guest_item.quantity}
-                )
-                if not created:
-                    # Item already exists, add quantities
-                    user_item.quantity += guest_item.quantity
-                    user_item.save()
-            
-            # Delete guest cart
-            guest_cart.delete()
-            
-        except Cart.DoesNotExist:
-            pass  # No guest cart to merge
 
 
 class LogoutView(APIView):

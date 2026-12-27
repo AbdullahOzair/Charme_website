@@ -97,7 +97,7 @@ const DesignCard = ({ design, onEdit, onAddToCart, addingId }) => {
 // ── Page ─────────────────────────────────────────────────────────────────────
 const SavedDesigns = () => {
   const navigate = useNavigate();
-  const { beads, chains, charms, materials, colors, loading: assetsLoading } =
+  const { categories, beads, chains, charms, materials, colors, loading: assetsLoading } =
     useJewelryAssets();
 
   const [designs,   setDesigns]   = useState([]);
@@ -173,6 +173,8 @@ const SavedDesigns = () => {
       : null;
 
     useConfiguratorStore.setState({
+      category:         categories.find((category) => category.id === cfg.category) ?? null,
+      charmRingColor:   cfg.charmRingColor ?? 'gold',
       selectedBeads:    fullBeads,
       selectedChain:    fullChain,
       selectedCharms:   fullCharms,
@@ -180,7 +182,9 @@ const SavedDesigns = () => {
       selectedColor:    fullColor,
       braceletLength:   cfg.braceletLength ?? null,
       totalPrice:       parseFloat(design.total_price) || 0,
-      savedDesignId:    design.id,
+      savedDesignId:    design.status === 'ordered' || fullBeads.length !== (cfg.selectedBeads ?? []).length ||
+        fullCharms.length !== (cfg.selectedCharms ?? []).length || (cfg.selectedChain && !fullChain)
+        ? null : design.id,
       editingBeadIndex: null,
     });
 
@@ -197,7 +201,7 @@ const SavedDesigns = () => {
       const msg =
         err.response?.status === 401
           ? 'Please log in to add items to cart.'
-          : err.response?.data?.detail ?? 'Failed to add to cart.';
+          : err.response?.data?.error?.message ?? 'Failed to add to cart.';
       toast.error(msg);
     } finally {
       setAddingId(null);

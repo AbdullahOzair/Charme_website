@@ -4,6 +4,7 @@
 import { create } from 'zustand';
 import { cartService } from '../services/api';
 import toast from 'react-hot-toast';
+import { refreshCatalog } from '../services/catalog';
 
 const useCartStore = create((set, get) => ({
   cart: null,
@@ -44,12 +45,13 @@ const useCartStore = create((set, get) => ({
   // Add to cart
   addItem: async (productId, quantity = 1) => {
     try {
-      await cartService.add({ product_id: productId, quantity });
-      await get().fetchCart();
+      const { data } = await cartService.add({ product_id: productId, quantity });
+      set({ cart: data, items: data.items, totalItems: data.total_items, totalPrice: Number(data.total_price) });
       toast.success('Added to cart!');
       return { success: true };
     } catch (error) {
-      const errorMsg = error.response?.data?.error || 'Failed to add to cart';
+      refreshCatalog();
+      const errorMsg = error.response?.data?.error?.message || 'Failed to add to cart';
       toast.error(errorMsg);
       return { success: false, error: errorMsg };
     }
@@ -62,7 +64,7 @@ const useCartStore = create((set, get) => ({
       await get().fetchCart();
       return { success: true };
     } catch (error) {
-      toast.error('Failed to update cart');
+      toast.error(error.response?.data?.error?.message || 'Failed to update cart');
       return { success: false };
     }
   },

@@ -1,63 +1,41 @@
-"""
-Payment admin for multiple gateways.
-"""
-
 from django.contrib import admin
-from django.utils import timezone
-from .models import Payment
+
+from .models import Payment, PaymentAttempt, PaymentEvent
+
+
+class AuditAdmin(admin.ModelAdmin):
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Payment)
-class PaymentAdmin(admin.ModelAdmin):
-    list_display = [
-        'transaction_id', 'method', 'order', 'amount',
-        'status', 'customer_phone', 'created_at'
-    ]
+class PaymentAdmin(AuditAdmin):
+    list_display = ['transaction_id', 'order', 'method', 'amount', 'status',
+                    'verified_at', 'completed_at', 'reconciliation_issue']
     list_filter = ['status', 'method', 'created_at']
-    search_fields = ['transaction_id', 'reference_number', 'customer_phone', 'order__id']
-    readonly_fields = ['transaction_id', 'created_at', 'updated_at', 'verified_at', 'verified_by']
+    search_fields = ['transaction_id', 'order__order_number', 'attempts__tracker']
+    list_select_related = ('order',)
+    exclude = ['gateway_response', 'redirect_url']
     ordering = ['-created_at']
-    
-    fieldsets = (
-        ('Payment Info', {
-            'fields': ('order', 'method', 'transaction_id', 'amount', 'currency', 'status')
-        }),
-        ('Customer Info', {
-            'fields': ('customer_phone', 'reference_number')
-        }),
-        ('Gateway Response', {
-            'fields': ('gateway_response', 'redirect_url', 'error_message'),
-            'classes': ('collapse',)
-        }),
-        ('Verification', {
-            'fields': ('verified_by', 'verified_at', 'notes')
-        }),
-        ('Timestamps', {
-            'fields': ('created_at', 'updated_at'),
-            'classes': ('collapse',)
-        }),
-    )
-    
-    actions = ['approve_payments', 'reject_payments']
-    
-    @admin.action(description='Approve selected payments')
-    def approve_payments(self, request, queryset):
-        for payment in queryset.filter(status__in=[Payment.Status.PENDING, Payment.Status.PROCESSING]):
-            payment.status = Payment.Status.SUCCEEDED
-            payment.verified_by = request.user
-            payment.verified_at = timezone.now()
-            payment.save()
-            payment.order.status = 'paid'
-            payment.order.save()
-        self.message_user(request, f'{queryset.count()} payments approved.')
-    
-    @admin.action(description='Reject selected payments')
-    def reject_payments(self, request, queryset):
-        for payment in queryset.filter(status__in=[Payment.Status.PENDING, Payment.Status.PROCESSING]):
-            payment.status = Payment.Status.FAILED
-            payment.error_message = 'Rejected by admin'
-            payment.verified_by = request.user
-            payment.verified_at = timezone.now()
-            payment.save()
-        self.message_user(request, f'{queryset.count()} payments rejected.')
 
+
+@admin.register(PaymentAttempt)
+class AttemptAdmin(AuditAdmin):
+    list_display = ['reference', 'payment', 'tracker', 'status', 'gateway_state',
+                    'verified_at', 'completed_at', 'failure_reason']
+    search_fields = ['reference', 'tracker', 'payment__order__order_number', 'charge_reference']
+    list_filter = ['status', 'created_at']
+    list_select_related = ('payment',)
+
+
+@admin.register(PaymentEvent)
+class EventAdmin(AuditAdmin):
+    list_display = ['event_id', 'event_type', 'attempt', 'received_at']
+    search_fields = ['event_id', 'attempt__tracker']
+    list_filter = ['event_type']
