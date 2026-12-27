@@ -1,7 +1,7 @@
 {% load static %}
 <section class="ordered-item">
-  <header>
-    {% if image %}<img src="{{ image }}" loading="lazy" width="112" height="112" alt="{{ item.product_name }} preview">
+  <header class="design-summary">
+    {% if image %}<img src="{{ image }}" loading="lazy" width="176" height="176" class="design-preview" alt="{{ item.product_name }} preview">
       {% if saved_preview %}<span>Saved design preview</span>{% endif %}
     {% else %}<span>Preview unavailable</span>{% endif %}
     <div>
@@ -13,12 +13,15 @@
       {% if custom %}
         <p>{% if category %}{{ category }} &middot; {% endif %}
           {% if length %}{{ length }} cm &middot; {% endif %}
-          {% if sequence %}{{ sequence|length }} beads per bracelet{% endif %}
+          {% if sequence %}<strong>{{ sequence|length }} beads per bracelet</strong>{% endif %}
           {% if material %} &middot; {{ material }}{% endif %}
           {% if color %} &middot; {{ color.name }}{% endif %}
           {% if chain %} &middot; {{ chain.name }}{% endif %}
           {% if charms and ring %} &middot; {{ ring|capfirst }} rings{% endif %}
         </p>
+      {% endif %}
+      {% if viewer %}
+        <button type="button" class="button" data-view-design aria-haspopup="dialog">View 3D Design</button>
       {% endif %}
     </div>
   </header>
@@ -47,14 +50,26 @@
     {% endif %}
     {% if sequence %}
       <h3>Bead sequence</h3>
-      <ol class="bead-sequence">
+      <ol class="bead-sequence" aria-label="Bead positions in assembly order">
         {% for bead in sequence %}
-          <li><b>{{ forloop.counter }}</b>
-            {% if bead.thumbnail %}<img src="{{ bead.thumbnail }}" loading="lazy" width="36" height="36" alt="">{% endif %}
-            {{ bead.name|default:"Bead" }} #{{ bead.id }}
+          <li title="{{ forloop.counter }}. {{ bead.name|default:'Bead' }} #{{ bead.id }}">
+            <b>{{ forloop.counter }}</b>
+            {% if bead.thumbnail %}
+              <img src="{{ bead.thumbnail }}" loading="lazy" width="30" height="30" alt="{{ bead.name }} #{{ bead.id }}">
+            {% else %}
+              <span>#{{ bead.id }}</span>
+            {% endif %}
           </li>
         {% endfor %}
       </ol>
+      <details class="full-sequence">
+        <summary>Full assembly sequence ({{ sequence|length }})</summary>
+        <ol>
+          {% for bead in sequence %}
+            <li>{{ bead.name|default:"Bead" }} #{{ bead.id }}</li>
+          {% endfor %}
+        </ol>
+      </details>
     {% endif %}
     {% for charm in charms %}
       <p>{{ charm.name|default:"Charm" }} #{{ charm.id }} {{ charm.variantColor|default:"" }}
@@ -63,15 +78,18 @@
       </p>
     {% endfor %}
     {% if viewer %}
-      <button type="button" class="button" data-view-design>View 3D Design</button>
       {{ viewer|json_script }}
-      <dialog aria-label="Read-only bracelet inspection" data-viewer="{% get_static_prefix %}orders/viewer/viewer.js">
-        <header><strong>{{ item.product_name }}</strong><button type="button" data-close>Close</button></header>
+      <dialog aria-label="Read-only bracelet inspection" data-viewer="{% static 'orders/viewer/viewer.js' %}">
+        <header>
+          <strong>{{ item.product_name }}</strong>
+          <button type="button" data-reset disabled>Reset camera</button>
+          <button type="button" data-close autofocus>Close</button>
+        </header>
         <p role="status">Loading 3D design...</p>
         <div class="design-canvas"></div>
         <div class="design-fallback" hidden>
-          {% if image %}<img src="{{ image }}" width="200" height="200" alt="Ordered design">{% endif %}
-          <p>{% for bead in sequence %}{{ forloop.counter }}. {{ bead.name }} #{{ bead.id }}{% if not forloop.last %} &middot; {% endif %}{% endfor %}</p>
+          {% if image %}<img src="{{ image }}" width="320" height="320" alt="Ordered design">{% endif %}
+          <p>See the numbered bead sequence on the order page for assembly.</p>
         </div>
       </dialog>
     {% else %}

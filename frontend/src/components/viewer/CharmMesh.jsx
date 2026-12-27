@@ -125,7 +125,7 @@ const CharmSprite = ({ imageUrl, anchorX, anchorY, ringColor, scale, onFailure }
       }
       invalidate();
     };
-    img.onerror = () => { if (!cancelled) onFailure?.(); };
+    img.onerror = () => { if (!cancelled) onFailure?.('charm-texture'); };
     img.src = imageUrl;
     return () => {
       cancelled = true;
@@ -189,7 +189,7 @@ const FallbackCharm = ({ color, scale }) => (
 class ModelErrorBoundary extends Component {
   state = { hasError: false };
   static getDerivedStateFromError() { return { hasError: true }; }
-  componentDidCatch() { this.props.onFailure?.(); }
+  componentDidCatch() { this.props.onFailure?.('charm-model'); }
   render() { return this.state.hasError ? this.props.fallback : this.props.children; }
 }
 

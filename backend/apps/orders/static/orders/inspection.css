@@ -1,18 +1,40 @@
 .ordered-item { max-width: 100%; overflow-wrap: anywhere; }
-.ordered-item header { display: flex; gap: 16px; align-items: center; justify-content: flex-start; }
+.ordered-item header { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.ordered-item .design-summary { padding: 8px 0; }
+.ordered-item .design-preview { max-width: 100%; height: auto; background: var(--darkened-bg); }
+.ordered-item [data-view-design] {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px;
+  border-radius: 6px; font-weight: 600; background: var(--button-bg); color: var(--button-fg);
+}
+.ordered-item [data-view-design]:hover { background: var(--button-hover-bg); }
+.ordered-item button:focus-visible, .ordered-item summary:focus-visible {
+  outline: 2px solid var(--link-fg); outline-offset: 3px;
+}
 .ordered-item img { object-fit: contain; border-radius: 6px; vertical-align: middle; }
 .ordered-item .custom-badge { color: #873c57; background: #f8e8e8; border-radius: 12px; padding: 3px 8px; }
 .ordered-item .component-table { margin: 12px 0; overflow-x: auto; }
 .ordered-item table { width: 100%; }
-.ordered-item .bead-sequence { display: flex; flex-wrap: wrap; padding: 0; margin: 12px 0; gap: 6px; }
-.ordered-item .bead-sequence li { display: flex; align-items: center; list-style: none; gap: 8px; padding: 6px; border: 1px solid var(--hairline-color); border-radius: 6px; }
+.ordered-item .bead-sequence {
+  display: flex; flex-wrap: wrap; padding: 0; margin: 8px 0; gap: 5px;
+}
+.ordered-item .bead-sequence li {
+  display: grid; justify-items: center; gap: 3px; min-width: 38px; padding: 3px;
+  list-style: none; font-size: 12px; color: var(--body-fg);
+}
+.ordered-item .bead-sequence img { border-radius: 50%; }
+.ordered-item .full-sequence summary { color: var(--link-fg); cursor: pointer; padding: 6px 0; }
+.ordered-item .full-sequence ol { columns: 2 220px; margin: 6px 0; padding-left: 24px; }
+.ordered-item .full-sequence li { break-inside: avoid; line-height: 1.8; }
+.ordered-item .design-fallback { text-align: center; }
+.ordered-item .design-fallback img { max-width: 100%; height: auto; }
 .ordered-item dialog { border: none; border-radius: 12px; width: min(680px, 85vw); background: var(--body-bg); color: var(--body-fg); }
 .ordered-item dialog::backdrop { background: rgba(0,0,0,.6); }
-.ordered-item dialog header { justify-content: space-between; }
+.ordered-item dialog header { gap: 8px; }
+.ordered-item dialog header strong { flex: 1 1 140px; }
 .ordered-item .design-canvas { height: min(64vh, 580px); width: 100%; touch-action: none; }
 .ordered-item dialog button { padding: 10px; cursor: pointer; }
 .ordered-item [hidden] { display: none; }
 @media (max-width: 600px) {
-  .ordered-item header { flex-wrap: wrap; }
+  .ordered-item .design-preview { width: 132px; }
   .ordered-item .design-canvas { height: 48vh; }
 }

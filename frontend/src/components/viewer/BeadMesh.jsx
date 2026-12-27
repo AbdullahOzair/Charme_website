@@ -172,7 +172,7 @@ function resolvePreset(beadMaterialType, transparency, colorHex) {
 class ModelErrorBoundary extends Component {
   state = { hasError: false };
   static getDerivedStateFromError() { return { hasError: true }; }
-  componentDidCatch() { this.props.onFailure?.(); }
+  componentDidCatch() { this.props.onFailure?.('bead-model'); }
   render() { return this.state.hasError ? this.props.fallback : this.props.children; }
 }
 
@@ -235,14 +235,29 @@ PhysicalBead.displayName = 'PhysicalBead';
 // it looks like the real bead (unlike an equirectangular map, which only
 // covers a band and shows the photo's background on the rest of the sphere).
 // Imperative TextureLoader — never throws inside React, never crashes the canvas.
-const TexturedBead = memo(({ textureUrl, fillColor, shape, isEditing, radius, onFailure }) => {
+const TexturedBead = memo(({ textureUrl, fillColor, shape, isEditing, radius, onFailure, textureCache }) => {
   const [texture, setTexture] = useState(null);
   const { invalidate }        = useThree();
 
   useEffect(() => {
     setTexture(null);
+    // Repeated positions in an order share one photo download and one MatCap.
+    // The cache belongs to this scene only. Customer meshes retain independent ownership.
+    const key = JSON.stringify([textureUrl, fillColor]);
+    const existing = textureCache?.get(key);
+    if (existing) {
+      existing.listeners.add(setTexture);
+      if (existing.texture) setTexture(existing.texture);
+      return () => existing.release(setTexture);
+    }
+    const entry = { listeners: new Set([setTexture]), texture: null };
+    textureCache?.set(key, entry);
     let cancelled = false;
-    let ownedTexture;
+    const publish = tex => {
+      entry.texture = tex;
+      entry.listeners.forEach(update => update(tex));
+      invalidate();
+    };
 
     // Plain-texture fallback (no canvas crop) — used if the image is tainted.
     const loadPlain = () => {
@@ -256,12 +271,10 @@ const TexturedBead = memo(({ textureUrl, fillColor, shape, isEditing, radius, on
           tex.repeat.set(MATCAP_FILL, MATCAP_FILL);
           tex.offset.set((1 - MATCAP_FILL) / 2, (1 - MATCAP_FILL) / 2);
           tex.needsUpdate = true;
-          ownedTexture = tex;
-          setTexture(tex);
-          invalidate();
+          publish(tex);
         },
         undefined,
-        (err) => { if (!cancelled) onFailure?.(); },
+        (err) => { if (!cancelled) onFailure?.('bead-texture'); },
       );
     };
 
@@ -274,9 +287,7 @@ const TexturedBead = memo(({ textureUrl, fillColor, shape, isEditing, radius, on
         tex.colorSpace = SRGBColorSpace;
         tex.wrapS = tex.wrapT = ClampToEdgeWrapping;
         tex.needsUpdate = true;
-        ownedTexture = tex;
-        setTexture(tex);
-        invalidate();
+        publish(tex);
       } else {
         loadPlain(); // couldn't read pixels (CORS) — fall back
       }
@@ -284,12 +295,16 @@ const TexturedBead = memo(({ textureUrl, fillColor, shape, isEditing, radius, on
     img.onerror = () => { if (!cancelled) loadPlain(); };
     img.src = textureUrl;
 
-    return () => {
+    entry.release = listener => {
+      entry.listeners.delete(listener);
+      if (entry.listeners.size) return;
       cancelled = true;
       img.onload = img.onerror = null;
-      ownedTexture?.dispose();
+      textureCache?.delete(key);
+      entry.texture?.dispose();
     };
-  }, [textureUrl, fillColor, invalidate, onFailure]);
+    return () => entry.release(setTexture);
+  }, [textureUrl, fillColor, invalidate, onFailure, textureCache]);
 
   if (!texture) {
     return (
@@ -327,6 +342,7 @@ GLTFBeadInner.displayName = 'GLTFBeadInner';
 const BeadMesh = memo(({
   modelUrl,
   textureUrl,
+  textureCache,
   fillColor,
   position,
   color,
@@ -359,6 +375,7 @@ const BeadMesh = memo(({
         </ModelErrorBoundary>
       ) : textureUrl ? (
         <TexturedBead
+          textureCache={textureCache}
           onFailure={onFailure}
           textureUrl={textureUrl}
           fillColor={fillColor ?? color}

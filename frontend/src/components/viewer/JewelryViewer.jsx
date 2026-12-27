@@ -52,6 +52,7 @@ const BraceletSceneContent = ({ controlsRef, snapshot, onFailure }) => {
       ref={controlsRef}
       enablePan={false}
       enabled={!draggingCharmId}
+      enableDamping={!snapshot}
       minDistance={3}
       maxDistance={15}
       autoRotate={false}
@@ -149,8 +150,9 @@ class CanvasErrorBoundary extends Component {
   state = { hasError: false };
   static getDerivedStateFromError() { return { hasError: true }; }
   componentDidCatch(err, info) {
-    if (this.props.onFailure) this.props.onFailure();
-    else console.error('3D viewer crashed:', err, info?.componentStack ?? '');
+    if (this.props.onFailure) {
+      this.props.onFailure(err?.message?.includes('WebGL') ? 'webgl-unavailable' : 'scene');
+    } else console.error('3D viewer crashed:', err, info?.componentStack ?? '');
   }
   render() {
     if (this.state.hasError) {
@@ -195,8 +197,9 @@ function OrderModelLease({ url }) {
   return null;
 }
 
-const JewelryViewer = ({ snapshot, onFailure }) => {
-  const controlsRef = useRef();
+const JewelryViewer = ({ snapshot, onFailure, inspectionControls }) => {
+  const customerControls = useRef();
+  const controlsRef = inspectionControls ?? customerControls;
 
   const isHandViewActive = useConfiguratorStore((s) => !snapshot && s.isHandViewActive);
   const selectedBeads    = useConfiguratorStore((s) => snapshot ? snapshot.selectedBeads : s.selectedBeads);

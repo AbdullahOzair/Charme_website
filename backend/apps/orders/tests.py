@@ -179,12 +179,42 @@ class OrderSnapshotTests(TestCase):
         response = self.client.get(reverse('admin:orders_order_change', args=[item.order_id]))
         self.assertContains(response, 'View 3D Design')
         self.assertContains(response, 'Bead sequence')
+        self.assertContains(response, 'data-viewer="/static/orders/viewer/viewer.js"')
+        self.assertContains(response, 'Reset camera')
+        self.assertContains(response, 'Full assembly sequence (1)')
+        self.assertContains(response, 'See the numbered bead sequence on the order page')
         self.assertContains(response, 'Pearl')
         self.assertNotContains(response, 'bead:' + str(self.a.pk))
         media = self.client.get(url)
         self.assertEqual(media.status_code, 200)
         media.close()
         self.assertEqual(self.client.get(url.replace('/0.', '/99.')).status_code, 404)
+
+    def test_compact_sequence_keeps_all_twenty_positions(self):
+        from django.template.loader import render_to_string
+        from .snapshots import finalize
+
+        ids = [16] * 11 + [27] * 5 + [22] * 4
+        parts = [
+            {'kind': 'bead', 'id': pk, 'name': name, 'quantity': ids.count(pk), 'price': '15.00',
+             'visual': {'id': pk, 'name': name, 'thumbnail': 'order-media/' + str(pk) * 32 + '.png'}}
+            for pk, name in [(16, 'black crackle'), (27, 'blue marble'), (22, 'light pink crackle')]
+        ]
+        snapshot = finalize({
+            'complete': True, 'config': {'selectedBeads': ids, 'selectedCharms': []},
+            'components': parts,
+        }, 1, Decimal('300.00'), '')
+        line = OrderItem(pk=1, product_name='Bracelet', product_price=Decimal('300'), customization=snapshot)
+        details = inspection(line)
+        self.assertEqual([p['quantity'] for p in details['parts']], [11, 5, 4])
+        self.assertEqual([b['id'] for b in details['viewer']['selectedBeads']], ids)
+        with override_settings(DEBUG=True):
+            page = render_to_string('admin/orders/item.html', details)
+        self.assertEqual(page.count('<li title='), 20)
+        self.assertIn('Full assembly sequence (20)', page)
+        self.assertEqual(page.count('<tr>'), 4)
+        self.assertNotIn('black crackle', page.split('class="design-fallback"')[1])
+        self.assertEqual(line.customization, snapshot)
 
     def test_pre_migration_cart_uses_its_own_design(self):
         from .models import Cart, CartItem

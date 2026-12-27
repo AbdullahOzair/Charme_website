@@ -20932,3 +20932,118 @@ WARNING 2026-12-28 01:57:25,061 log 30896 23624 Bad Request: /api/v1/catalog/
 WARNING 2026-12-28 01:57:25,113 log 30896 23624 Unauthorized: /api/v1/orders/
 WARNING 2026-12-28 01:57:25,127 log 30896 23624 Unauthorized: /api/v1/auth/profile/
 WARNING 2026-12-28 01:57:25,129 log 30896 23624 Unauthorized: /api/v1/payments/safepay/capabilities/
+WARNING 2026-12-28 02:29:57,728 log 404 32576 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 02:29:57,748 log 404 32576 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 02:29:57,764 log 404 32576 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:02,017 log 404 32576 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:06,030 log 404 32576 Bad Request: /api/v1/auth/register/
+WARNING 2026-12-28 02:30:06,063 log 404 32576 Conflict: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:06,082 log 404 32576 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:06,094 log 404 32576 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:06,111 log 404 32576 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:06,116 log 404 32576 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:06,123 log 404 32576 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:06,127 log 404 32576 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:06,131 log 404 32576 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:06,136 log 404 32576 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:06,143 log 404 32576 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:06,150 log 404 32576 Bad Request: /api/v1/auth/google/
+ERROR 2026-12-28 02:30:06,159 log 404 32576 Service Unavailable: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:09,318 log 404 32576 Conflict: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:13,138 log 404 32576 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:21,507 log 404 32576 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:21,576 log 404 32576 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 02:30:21,588 log 404 32576 Forbidden: /api/v1/auth/google/nonce/
+WARNING 2026-12-28 02:30:21,596 log 404 32576 Forbidden: /api/v1/auth/google/
+ERROR 2026-12-28 02:30:21,607 log 404 32576 Service Unavailable: /api/v1/auth/google/nonce/
+WARNING 2026-12-28 02:30:21,756 log 404 32576 Unauthorized: /api/v1/auth/token/refresh/
+WARNING 2026-12-28 02:30:37,464 log 404 32576 Forbidden (Permission denied): /admin/orders/order/item/1/media/0.webp
+Traceback (most recent call last):
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\utils\decorators.py", line 134, in _wrapper_view
+    response = view_func(request, *args, **kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\views\decorators\cache.py", line 62, in _wrapper_view_func
+    response = view_func(request, *args, **kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\contrib\admin\sites.py", line 242, in inner
+    return view(request, *args, **kwargs)
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\admin.py", line 80, in item_media
+    item = self.permitted_item(request, pk)
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\admin.py", line 73, in permitted_item
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+WARNING 2026-12-28 02:30:37,954 log 404 32576 Not Found: /admin/orders/order/item/1/media/99.webp
+WARNING 2026-12-28 02:30:40,125 log 404 32576 Not Found: /api/v1/orders/images/1/
+WARNING 2026-12-28 02:30:40,136 log 404 32576 Not Found: /api/v1/orders/images/1/
+WARNING 2026-12-28 02:30:41,370 log 404 32576 Not Found: /api/v1/orders/images/1/
+WARNING 2026-12-28 02:30:41,377 log 404 32576 Not Found: /api/v1/orders/CHR-20261227-FN9ZF6/
+WARNING 2026-12-28 02:30:41,384 log 404 32576 Not Found: /api/v1/customization/previews/1/
+WARNING 2026-12-28 02:30:41,798 log 404 32576 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 02:30:42,051 log 404 32576 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 02:30:42,347 log 404 32576 Not Found: /api/v1/customization/previews/1/
+WARNING 2026-12-28 02:30:42,355 log 404 32576 Not Found: /api/v1/cart/custom/
+WARNING 2026-12-28 02:30:42,418 log 404 32576 Bad Request: /api/v1/customization/designs/1/
+WARNING 2026-12-28 02:30:42,549 log 404 32576 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 02:30:42,596 log 404 32576 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 02:30:42,603 log 404 32576 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 02:30:42,634 log 404 32576 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 02:30:42,643 log 404 32576 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 02:30:42,650 log 404 32576 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 02:30:42,661 log 404 32576 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 02:30:42,702 log 404 32576 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 02:30:42,753 log 404 32576 Conflict: /api/v1/orders/
+WARNING 2026-12-28 02:30:42,810 log 404 32576 Conflict: /api/v1/orders/
+WARNING 2026-12-28 02:30:42,859 log 404 32576 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 02:30:43,032 log 404 32576 Conflict: /api/v1/orders/
+WARNING 2026-12-28 02:30:43,096 log 404 32576 Bad Request: /api/v1/cart/apply-coupon/
+WARNING 2026-12-28 02:30:43,123 log 404 32576 Bad Request: /api/v1/cart/summary/
+WARNING 2026-12-28 02:30:43,131 log 404 32576 Bad Request: /api/v1/cart/
+WARNING 2026-12-28 02:30:43,150 log 404 32576 Bad Request: /api/v1/cart/summary/
+WARNING 2026-12-28 02:30:43,558 log 404 32576 Bad Request: /api/v1/cart/items/2/
+WARNING 2026-12-28 02:30:44,374 log 404 32576 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 02:30:44,388 log 404 32576 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 02:30:44,394 log 404 32576 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 02:30:44,415 log 404 32576 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 02:30:44,435 log 404 32576 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 02:30:44,443 log 404 32576 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 02:30:44,514 log 404 32576 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 02:30:44,589 log 404 32576 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 02:30:44,651 log 404 32576 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 02:30:44,718 log 404 32576 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 02:30:44,786 log 404 32576 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 02:30:44,998 log 404 32576 Not Found: /api/v1/payments/safepay/CHR-20261227-F7SDKR/checkout/
+WARNING 2026-12-28 02:30:45,017 log 404 32576 Not Found: /api/v1/payments/safepay/CHR-20261227-F7SDKR/status/
+WARNING 2026-12-28 02:30:45,027 log 404 32576 Not Found: /api/v1/payments/verify/1/
+WARNING 2026-12-28 02:30:45,032 log 404 32576 Gone: /api/v1/payments/jazzcash/callback/
+WARNING 2026-12-28 02:30:45,042 log 404 32576 Gone: /api/v1/payments/easypaisa/callback/
+WARNING 2026-12-28 02:30:45,144 log 404 32576 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 02:30:45,200 log 404 32576 Bad Request: /api/v1/orders/
+ERROR 2026-12-28 02:30:45,453 log 404 32576 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-S8DS8Y/checkout/
+ERROR 2026-12-28 02:30:45,529 log 404 32576 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-S8DS8Y/checkout/
+ERROR 2026-12-28 02:30:45,605 log 404 32576 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-S8DS8Y/checkout/
+ERROR 2026-12-28 02:30:45,659 log 404 32576 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-S8DS8Y/checkout/
+WARNING 2026-12-28 02:30:45,820 log 404 32576 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 02:30:45,827 log 404 32576 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 02:30:45,844 log 404 32576 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 02:30:45,862 log 404 32576 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 02:30:45,878 log 404 32576 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 02:30:45,896 log 404 32576 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 02:30:45,912 log 404 32576 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 02:30:45,929 log 404 32576 Not Found: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 02:30:45,941 log 404 32576 Bad Request: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 02:30:46,566 log 404 32576 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-GF857F/checkout/
+WARNING 2026-12-28 02:30:47,689 log 404 32576 Conflict: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 02:30:47,741 log 404 32576 Conflict: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 02:30:48,048 log 404 32576 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-DFCAIO/checkout/
+WARNING 2026-12-28 02:30:48,272 log 404 32576 Bad Request: /api/v1/payments/safepay/CHR-20261227-N9X6HU/checkout/
+ERROR 2026-12-28 02:30:49,329 log 404 32576 Service Unavailable: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 02:30:49,553 log 404 32576 Conflict: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 02:30:50,514 log 404 32576 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-FBQA4W/checkout/
+ERROR 2026-12-28 02:30:50,801 log 404 32576 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-SNRCAP/checkout/
+WARNING 2026-12-28 02:30:50,899 log 404 32576 Not Found: /api/v1/catalog/products/hidden/
+WARNING 2026-12-28 02:30:50,903 log 404 32576 Bad Request: /api/v1/catalog/
+WARNING 2026-12-28 02:30:51,043 log 404 32576 Unauthorized: /api/v1/orders/
+WARNING 2026-12-28 02:30:51,073 log 404 32576 Unauthorized: /api/v1/auth/profile/
+WARNING 2026-12-28 02:30:51,076 log 404 32576 Unauthorized: /api/v1/payments/safepay/capabilities/
