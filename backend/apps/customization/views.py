@@ -1,8 +1,6 @@
 # backend/apps/customization/views.py
-import base64
-import uuid
-
-from django.core.files.base import ContentFile
+from django.shortcuts import get_object_or_404
+from apps.orders.media import media_response
 from rest_framework import viewsets, filters, status
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
@@ -13,7 +11,7 @@ from .serializers import (
     JewelryCategorySerializer,
     BraceletSerializer,
     CustomDesignSerializer,
-    SaveDesignSerializer,
+    SaveDesignSerializer, preview_url,
 )
 from .cleanup import delete_expired_designs, maybe_global_sweep
 
@@ -58,12 +56,7 @@ class CustomDesignViewSet(viewsets.ModelViewSet):
 
 
 class SaveDesignView(APIView):
-    """
-    POST /api/v1/customization/save/
-    Accepts { name, config_json, preview_image_base64 }. The catalog determines the price.
-    Decodes the base64 PNG, saves it to media/designs/previews/, creates a
-    CustomDesign with status='saved', and returns { id, name, total_price, status, preview_image_url }.
-    """
+    """Save a priced design with an optional validated multipart preview."""
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
@@ -76,23 +69,24 @@ class SaveDesignView(APIView):
 
         design = serializer.save(user=request.user, status=CustomDesign.STATUS_SAVED)
 
-        preview_url = None
-        if design.preview_image:
-            try:
-                preview_url = request.build_absolute_uri(design.preview_image.url)
-            except Exception:
-                pass
-
         return Response(
             {
                 'id': design.id,
                 'name': design.name,
                 'total_price': str(design.total_price),
                 'status': design.status,
-                'preview_image_url': preview_url,
+                'preview_image_url': preview_url(design, request),
             },
             status=status.HTTP_201_CREATED,
         )
+
+
+class DesignPreviewView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        design = get_object_or_404(CustomDesign, user=request.user, pk=pk)
+        return media_response(design.preview_key)
 
 
 class SavedDesignsListView(APIView):

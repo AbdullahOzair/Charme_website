@@ -93,7 +93,7 @@ const RING_COLORS = {
 // Target world size of a charm's actual content (the visible shape) at scale 1.
 const CHARM_CONTENT_SIZE = 1.15;
 
-const CharmSprite = ({ imageUrl, anchorX, anchorY, ringColor, scale }) => {
+const CharmSprite = ({ imageUrl, anchorX, anchorY, ringColor, scale, onFailure }) => {
   const [texture, setTexture]   = useState(null);
   const [aspect, setAspect]     = useState(1);
   const [detected, setDetected] = useState({ ax: 0.5, ay: 0.06 });
@@ -107,6 +107,7 @@ const CharmSprite = ({ imageUrl, anchorX, anchorY, ringColor, scale }) => {
 
   useEffect(() => {
     let cancelled = false;
+    let ownedTexture;
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
@@ -114,6 +115,7 @@ const CharmSprite = ({ imageUrl, anchorX, anchorY, ringColor, scale }) => {
       const tex = new Texture(img);
       tex.colorSpace = SRGBColorSpace;
       tex.needsUpdate = true;
+      ownedTexture = tex;
       setTexture(tex);
       setAspect(img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1);
       const a = analyzeCharm(img);
@@ -123,10 +125,14 @@ const CharmSprite = ({ imageUrl, anchorX, anchorY, ringColor, scale }) => {
       }
       invalidate();
     };
-    img.onerror = () => { if (!cancelled) console.warn('Charm image failed:', imageUrl); };
+    img.onerror = () => { if (!cancelled) onFailure?.(); };
     img.src = imageUrl;
-    return () => { cancelled = true; };
-  }, [imageUrl, hasManual, invalidate]);
+    return () => {
+      cancelled = true;
+      img.onload = img.onerror = null;
+      ownedTexture?.dispose();
+    };
+  }, [imageUrl, hasManual, invalidate, onFailure]);
 
   // Pin the sprite by its loop so the body hangs below the pivot (the wire).
   useEffect(() => {
@@ -183,19 +189,19 @@ const FallbackCharm = ({ color, scale }) => (
 class ModelErrorBoundary extends Component {
   state = { hasError: false };
   static getDerivedStateFromError() { return { hasError: true }; }
-  componentDidCatch(err) { console.warn('Charm model failed to load:', err?.message ?? err); }
+  componentDidCatch() { this.props.onFailure?.(); }
   render() { return this.state.hasError ? this.props.fallback : this.props.children; }
 }
 
-const CharmMesh = ({ modelUrl, imageUrl, anchorX, anchorY, ringColor, color, scale = 1 }) => {
+const CharmMesh = ({ modelUrl, imageUrl, anchorX, anchorY, ringColor, color, scale = 1, onFailure }) => {
   const fallback = imageUrl
-    ? <CharmSprite imageUrl={imageUrl} anchorX={anchorX} anchorY={anchorY} ringColor={ringColor} scale={scale} />
+    ? <CharmSprite onFailure={onFailure} imageUrl={imageUrl} anchorX={anchorX} anchorY={anchorY} ringColor={ringColor} scale={scale} />
     : <FallbackCharm color={color} scale={scale} />;
 
   if (!isModelUrl(modelUrl)) return fallback;
 
   return (
-    <ModelErrorBoundary fallback={fallback}>
+    <ModelErrorBoundary fallback={fallback} onFailure={onFailure}>
       <Suspense fallback={fallback}>
         <GLTFCharmInner modelUrl={modelUrl} scale={scale} />
       </Suspense>

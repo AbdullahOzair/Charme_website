@@ -1,7 +1,7 @@
 // frontend/src/components/configurator/AddToCartButton.jsx
 import { useState } from 'react';
 import { ShoppingBag, Loader2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import useConfiguratorStore from '../../stores/configuratorStore';
 import { addToCart } from '../../services/designService';
@@ -17,6 +17,7 @@ const AddToCartButton = ({ onNeedSave }) => {
   const savedDesignId = useConfiguratorStore((s) => s.savedDesignId);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const replaceItemId = useLocation().state?.replaceItemId;
 
   const handleClick = async () => {
     if (!savedDesignId) {
@@ -26,8 +27,8 @@ const AddToCartButton = ({ onNeedSave }) => {
 
     setLoading(true);
     try {
-      await addToCart(savedDesignId);
-      toast.success('Added to cart!');
+      await addToCart(savedDesignId, 1, replaceItemId);
+      toast.success(replaceItemId ? 'Cart design updated!' : 'Added to cart!');
       navigate('/cart');
     } catch (err) {
       const msg =
@@ -60,7 +61,7 @@ const AddToCartButton = ({ onNeedSave }) => {
         <>
           <ShoppingBag className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">
-            {savedDesignId ? 'Add to Cart' : 'Save & Cart'}
+            {replaceItemId ? 'Update Cart' : savedDesignId ? 'Add to Cart' : 'Save & Cart'}
           </span>
         </>
       )}

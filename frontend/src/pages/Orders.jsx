@@ -4,6 +4,8 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Package, Clock, CheckCircle, XCircle, Truck, Eye } from 'lucide-react';
+import OrderImage from '../components/OrderImage';
+import OrderItems, { orderStatus, rupees } from '../components/OrderItems';
 import { orderService } from '../services/api';
 import { paymentLabel } from '../services/safepay';
 import toast from 'react-hot-toast';
@@ -36,12 +38,14 @@ const Orders = () => {
     }
   };
 
-  const getStatusLabel = (order) => {
-    if (order.status === 'pending') {
-      return order.payment_method === 'cod' ? 'Order placed' : 'Awaiting payment';
+  const openDetails = async (order) => {
+    try {
+      const { data } = await orderService.getById(order.order_number);
+      setOrders(previous => previous.map(item => item.id === data.id ? data : item));
+      setSelectedOrder(data);
+    } catch {
+      toast.error('Could not refresh this order. Please try again.');
     }
-    if (order.status === 'paid') return 'Awaiting fulfillment';
-    return order.status_display;
   };
 
   const getStatusIcon = (order) => {
@@ -151,10 +155,11 @@ const Orders = () => {
                       <p className="text-sm mt-2">{paymentLabel(order)}</p>
                       <div className="flex flex-wrap items-center gap-2 mt-2">
                         <span className={`text-xs px-3 py-1 rounded-full font-medium ${getStatusColor(order)}`}>
-                          {getStatusLabel(order)}
+                          {orderStatus(order)}
                         </span>
                         <span className="text-xs text-neutral-500">
                           {order.items?.length || 0} item(s)
+                          {order.items?.some(item => item.customization) && ' · Custom Design'}
                         </span>
                       </div>
                     </div>
@@ -164,7 +169,7 @@ const Orders = () => {
                   <div className="text-right">
                     <p className="text-sm text-neutral-600 mb-1">Total Amount</p>
                     <p className="text-2xl font-semibold text-neutral-900">
-                      Rs. {Number(order.total).toLocaleString('en-PK', { minimumFractionDigits: 2 })}
+                      {rupees(order.total)}
                     </p>
                   </div>
                 </div>
@@ -173,19 +178,9 @@ const Orders = () => {
                 <div className="border-t border-neutral-200 pt-4 mt-4">
                   <div className="flex items-center justify-between">
                     <div className="flex -space-x-2">
-                      {order.items?.slice(0, 3).map((item, index) => (
-                        <div
-                          key={index}
-                          className="w-12 h-12 rounded-lg bg-neutral-100 border-2 border-white overflow-hidden"
-                        >
-                          {item.product?.image && (
-                            <img
-                              src={item.product.image}
-                              alt={item.product_name}
-                              className="w-full h-full object-cover"
-                            />
-                          )}
-                        </div>
+                      {order.items?.slice(0, 3).map(item => (
+                        <OrderImage key={item.id} src={item.product_image} alt={item.product_name}
+                          className="w-12 h-12 rounded-lg border-2 border-white" />
                       ))}
                       {order.items?.length > 3 && (
                         <div className="w-12 h-12 rounded-lg bg-neutral-200 border-2 border-white flex items-center justify-center">
@@ -203,7 +198,7 @@ const Orders = () => {
                         </Link>
                       )}
                       <button
-                        onClick={() => setSelectedOrder(order)}
+                        onClick={() => openDetails(order)}
                         className="btn-outline text-sm"
                       >
                         <Eye className="w-4 h-4 mr-2" />
@@ -247,6 +242,7 @@ const Orders = () => {
                   <p className="text-neutral-600">#{selectedOrder.order_number}</p>
                 </div>
                 <button
+                  aria-label="Close order details"
                   onClick={() => setSelectedOrder(null)}
                   className="text-neutral-500 hover:text-neutral-900 transition-colors"
                 >
@@ -261,7 +257,7 @@ const Orders = () => {
                   <div>
                     <p className="text-sm text-neutral-600">Order Status</p>
                     <p className="text-lg font-medium text-neutral-900">
-                      {getStatusLabel(selectedOrder)}
+                      {orderStatus(selectedOrder)}
                     </p>
                     <p className="text-sm text-neutral-600 mt-1">{paymentLabel(selectedOrder)}</p>
                   </div>
@@ -282,33 +278,7 @@ const Orders = () => {
               {/* Order Items */}
               <div className="mb-6">
                 <h3 className="text-lg font-medium text-neutral-900 mb-3">Items</h3>
-                <div className="space-y-3">
-                  {selectedOrder.items?.map((item, index) => (
-                    <div key={index} className="flex items-center gap-4 p-3 bg-neutral-50 rounded-lg">
-                      <div className="w-16 h-16 bg-neutral-200 rounded-lg overflow-hidden flex-shrink-0">
-                        {item.product?.image && (
-                          <img
-                            src={item.product.image}
-                            alt={item.product_name}
-                            className="w-full h-full object-cover"
-                          />
-                        )}
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-neutral-900">{item.product_name}</p>
-                        <p className="text-sm text-neutral-600">Quantity: {item.quantity}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-semibold text-neutral-900">
-                          Rs. {Number(item.subtotal).toLocaleString()}
-                        </p>
-                        <p className="text-xs text-neutral-600">
-                          Rs. {Number(item.product_price).toLocaleString()} each
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <OrderItems items={selectedOrder.items} />
               </div>
 
               {/* Order Summary */}
@@ -316,21 +286,21 @@ const Orders = () => {
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-neutral-600">Subtotal</span>
-                    <span className="text-neutral-900">Rs. {Number(selectedOrder.subtotal).toLocaleString()}</span>
+                    <span className="text-neutral-900">{rupees(selectedOrder.subtotal)}</span>
                   </div>
                   {Number(selectedOrder.discount) > 0 && (
                     <div className="flex justify-between text-green-700">
                       <span>Discount</span>
-                      <span>−Rs. {selectedOrder.discount}</span>
+                      <span>−{rupees(selectedOrder.discount)}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
                     <span className="text-neutral-600">Shipping</span>
-                    <span className="text-neutral-900">Rs. {Number(selectedOrder.shipping_cost).toLocaleString()}</span>
+                    <span className="text-neutral-900">{rupees(selectedOrder.shipping_cost)}</span>
                   </div>
                   <div className="flex justify-between text-lg font-semibold pt-2 border-t border-neutral-200">
                     <span className="text-neutral-900">Total</span>
-                    <span className="text-neutral-900">Rs. {Number(selectedOrder.total).toLocaleString()}</span>
+                    <span className="text-neutral-900">{rupees(selectedOrder.total)}</span>
                   </div>
                 </div>
               </div>

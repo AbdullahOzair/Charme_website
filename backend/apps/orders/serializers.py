@@ -13,102 +13,23 @@ from .pricing import price_lines
 # CART SERIALIZERS
 # =============================================================================
 
-def _resolve_design_details(design):
-    """
-    Parse config_json from a CustomDesign and return a human-readable
-    breakdown of beads, chain, charms, length, and prices.
-    """
-    from apps.accessories.models import Bead, Chain, Charm, Material, ColorPalette
-    from decimal import Decimal
-
-    cfg = design.config_json if isinstance(design.config_json, dict) else {}
-    details = {}
-
-    # Bracelet length
-    length = cfg.get('braceletLength')
-    if length:
-        details['bracelet_length_cm'] = length
-
-    # Beads — entries are bead ids (accept {id:...} objects too, just in case)
-    from collections import Counter
-
-    def _ids(entries):
-        out = []
-        for e in entries or []:
-            cid = e.get('id') if isinstance(e, dict) else e
-            if cid is not None:
-                out.append(cid)
-        return out
-
-    bead_ids = _ids(cfg.get('selectedBeads', []))
-    if bead_ids:
-        id_counts = Counter(bead_ids)
-        beads_qs = Bead.objects.filter(id__in=id_counts.keys()).select_related('color', 'material')
-        beads_info = []
-        for bead in beads_qs:
-            count = id_counts[bead.id]
-            beads_info.append({
-                'category': 'Bead',
-                'name': bead.name,
-                'count': count,
-                'price_each': str(bead.price),
-                'subtotal': str(bead.price * count),
-                'color': bead.color.name if bead.color else None,
-                'material': bead.material.name if bead.material else None,
-            })
-        details['beads'] = beads_info
-        details['bead_count'] = len(bead_ids)
-
-    # Chain
-    chain_id = cfg.get('selectedChain')
-    if chain_id:
-        try:
-            chain = Chain.objects.select_related('material').get(id=chain_id)
-            details['chain'] = {
-                'name': chain.name,
-                'price': str(chain.price),
-                'material': chain.material.name if chain.material else None,
-            }
-        except Chain.DoesNotExist:
-            pass
-
-    # Charms — entries may be bare ids (legacy) or {id, angle, variantId} objects
-    charm_ids = _ids(cfg.get('selectedCharms', []))
-    if charm_ids:
-        id_counts = Counter(charm_ids)
-        charms_qs = Charm.objects.filter(id__in=id_counts.keys())
-        charms_info = []
-        for charm in charms_qs:
-            count = id_counts[charm.id]
-            charms_info.append({
-                'category': 'Charm',
-                'name': charm.name,
-                'count': count,
-                'price_each': str(charm.price),
-                'subtotal': str(charm.price * count),
-            })
-        details['charms'] = charms_info
-        details['charm_count'] = len(charm_ids)
-
-    # Material
-    material_id = cfg.get('selectedMaterial')
-    if material_id:
-        try:
-            material = Material.objects.get(id=material_id)
-            details['material'] = material.name
-        except Material.DoesNotExist:
-            pass
-
-    # Color
-    color_id = cfg.get('selectedColor')
-    if color_id:
-        try:
-            color = ColorPalette.objects.get(id=color_id)
-            details['color'] = {'name': color.name, 'hex': color.hex_code}
-        except ColorPalette.DoesNotExist:
-            pass
-
-    details['total_price'] = str(design.total_price)
+def _resolve_design_details(snapshot):
+    config = snapshot['config']
+    details = {'bracelet_length_cm': config.get('braceletLength'), 'bead_count': snapshot['bead_count'],
+               'charm_count': len(config['selectedCharms']), 'total_price': snapshot['unit_price'],
+               'beads': [], 'charms': []}
+    for part in snapshot['components']:
+        kind = part['kind']
+        if kind in ('bead', 'charm'):
+            details[kind + 's'].append({'name': part['name'], 'count': part['quantity'],
+                                        'price_each': part['price'], 'subtotal': part['subtotal']})
+        elif kind == 'chain':
+            details['chain'] = {'name': part['name'], 'price': part['price']}
+        elif kind == 'selectedMaterial':
+            details['material'] = part['name']
+            details['material_price'] = part['price']
+        elif kind == 'selectedColor':
+            details['color'] = {'name': part['name'], 'hex': part['hex_code']}
     return details
 
 
@@ -140,7 +61,7 @@ class CartItemSerializer(serializers.ModelSerializer):
 
     def get_product_name(self, obj):
         if obj.custom_design:
-            return obj.custom_design.name
+            return obj.snapshot.get('name', obj.custom_design.name)
         return obj.product.name if obj.product else ''
 
     def get_product_price(self, obj):
@@ -155,6 +76,10 @@ class CartItemSerializer(serializers.ModelSerializer):
 
     def get_product_image(self, obj):
         request = self.context.get('request')
+        if obj.custom_design and obj.snapshot.get('preview'):
+            return f'/cart/previews/{obj.pk}/'
+        if obj.custom_design and obj.custom_design.preview_key:
+            return f'/customization/previews/{obj.custom_design_id}/'
         if obj.custom_design and obj.custom_design.preview_image:
             if request:
                 return request.build_absolute_uri(obj.custom_design.preview_image.url)
@@ -179,7 +104,7 @@ class CartItemSerializer(serializers.ModelSerializer):
 
     def get_design_details(self, obj):
         if obj.custom_design and not self.context.get('summary') and not self.context.get('unavailable'):
-            return _resolve_design_details(obj.custom_design)
+            return _resolve_design_details(obj.custom_snapshot)
         return None
 
 
@@ -233,6 +158,7 @@ class AddToCartSerializer(serializers.Serializer):
 class AddCustomDesignToCartSerializer(serializers.Serializer):
     """Serializer for adding a saved custom design to cart."""
     custom_design_id = serializers.IntegerField(min_value=1, max_value=2147483647)
+    replace_item_id = serializers.IntegerField(min_value=1, max_value=2147483647, required=False)
     quantity = serializers.IntegerField(min_value=1, max_value=100, default=1)
 
 
@@ -247,11 +173,47 @@ class UpdateCartItemSerializer(serializers.Serializer):
 
 class OrderItemSerializer(serializers.ModelSerializer):
     """Serializer for order items."""
-    subtotal = serializers.ReadOnlyField()
+    subtotal = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    product_image = serializers.SerializerMethodField()
+    customization = serializers.SerializerMethodField()
 
     class Meta:
         model = OrderItem
-        fields = ['id', 'product_name', 'product_price', 'quantity', 'subtotal', 'customization']
+        fields = ['id', 'product_name', 'product_price', 'quantity', 'subtotal', 'product_image', 'customization']
+
+    def get_product_image(self, obj):
+        return f'/orders/images/{obj.pk}/' if obj.image_key else None
+
+    @staticmethod
+    def public_component(part):
+        visual = part.get('visual')
+        color = visual.get('color') if isinstance(visual, dict) else None
+        return {**{k: part.get(k) for k in ('name', 'kind', 'quantity', 'price', 'subtotal', 'total')},
+                'color': color.get('name') if isinstance(color, dict) else None}
+
+    def get_customization(self, obj):
+        data = obj.customization
+        if not isinstance(data, dict) or not data:
+            return None
+        config = data.get('config')
+        if not isinstance(config, dict):
+            config = data
+        parts = data.get('components')
+        if not isinstance(parts, list):
+            parts = []
+        beads = config.get('selectedBeads', config.get('bead_ids'))
+        charms = config.get('selectedCharms', [])
+        return {
+            'bead_count': len(beads) if isinstance(beads, list) else None,
+            'length': config.get('braceletLength'),
+            'ring_color': config.get('charmRingColor'),
+            'charms': [{k: charm.get(k) for k in ('angle', 'variantColor')}
+                       for charm in charms if isinstance(charm, dict)] if isinstance(charms, list) else [],
+            'components': [
+                self.public_component(part)
+                for part in parts if isinstance(part, dict) and part.get('name')
+            ],
+        }
 
 
 class OrderSerializer(serializers.ModelSerializer):

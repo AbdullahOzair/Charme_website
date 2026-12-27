@@ -1,7 +1,8 @@
 // frontend/src/pages/SavedDesigns.jsx
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ShoppingBag, Edit2, Loader2, ImageOff, Package } from 'lucide-react';
+import OrderImage from '../components/OrderImage';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { ShoppingBag, Edit2, Loader2, Package } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useConfiguratorStore from '../stores/configuratorStore';
 import useJewelryAssets from '../hooks/useJewelryAssets';
@@ -37,18 +38,7 @@ const DesignCard = ({ design, onEdit, onAddToCart, addingId }) => {
     <div className="bg-white rounded-2xl border border-neutral-200 overflow-hidden flex flex-col shadow-sm hover:shadow-md transition-shadow">
       {/* Preview image */}
       <div className="aspect-video bg-neutral-100 flex items-center justify-center overflow-hidden">
-        {design.preview_image ? (
-          <img
-            src={design.preview_image}
-            alt={design.name}
-            className="w-full h-full object-contain"
-          />
-        ) : (
-          <div className="flex flex-col items-center gap-2 text-neutral-300">
-            <ImageOff className="w-8 h-8" />
-            <span className="text-xs">No preview</span>
-          </div>
-        )}
+        <OrderImage src={design.preview_image} alt={design.name} className="w-full h-full" />
       </div>
 
       {/* Body */}
@@ -97,6 +87,7 @@ const DesignCard = ({ design, onEdit, onAddToCart, addingId }) => {
 // ── Page ─────────────────────────────────────────────────────────────────────
 const SavedDesigns = () => {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const { categories, beads, chains, charms, materials, colors, loading: assetsLoading } =
     useJewelryAssets();
 
@@ -147,9 +138,7 @@ const SavedDesigns = () => {
         const variantId = isObj ? entry?.variantId ?? null : null;
         const variant =
           (charm.variants ?? []).find((v) => v.id === variantId) ??
-          (charm.variants ?? []).find((v) => v.is_default) ??
-          (charm.variants ?? [])[0] ??
-          null;
+          (isObj ? null : (charm.variants ?? []).find((v) => v.is_default) ?? charm.variants?.[0] ?? null);
         return {
           ...charm,
           image: variant?.image ?? charm.image,
@@ -188,8 +177,15 @@ const SavedDesigns = () => {
       editingBeadIndex: null,
     });
 
-    navigate('/configurator');
+    navigate('/configurator', { state: state?.designId === design.id ? { replaceItemId: state.editItem } : null });
   };
+
+  useEffect(() => {
+    if (!state?.editItem || loading || assetsLoading) return;
+    const design = designs.find(entry => entry.id === state.designId);
+    if (design) handleEdit(design);
+    else setError('This design is unavailable. Please review your cart.');
+  }, [state, loading, assetsLoading, designs]);
 
   const handleAddToCart = async (design) => {
     setAddingId(design.id);

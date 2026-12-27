@@ -3,3 +3,5 @@
 .env
 *.env
 backend/.env
+backend/private-media/
+backend/apps/orders/static/orders/viewer/

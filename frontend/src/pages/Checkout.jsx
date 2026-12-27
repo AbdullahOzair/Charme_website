@@ -2,6 +2,7 @@
  * Checkout Page with complete pricing breakdown and coupon support
  */
 import { useState, useEffect, useRef } from 'react';
+import OrderImage from '../components/OrderImage';
 import { useNavigate, Link } from 'react-router-dom';
 import useCartStore from '../stores/cartStore';
 import useAuthStore from '../stores/authStore';
@@ -451,11 +452,7 @@ const Checkout = () => {
               <div className="space-y-4 mb-6">
                 {cartItems.map((item) => (
                   <div key={item.id} className="flex gap-3">
-                    <img
-                      src={item.product_image || '/placeholder.jpg'}
-                      alt={item.product_name}
-                      className="w-16 h-16 object-cover rounded"
-                    />
+                    <OrderImage src={item.product_image} alt={item.product_name} className="w-16 h-16 rounded" />
                     <div className="flex-1">
                       <p className="font-medium text-sm">{item.product_name}</p>
                       <p className="text-gray-500 text-sm">Qty: {item.quantity}</p>

@@ -10,10 +10,12 @@ from rest_framework.authentication import SessionAuthentication
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from django.db import transaction
 from rest_framework.exceptions import ValidationError
-from .pricing import price_lines, quote
+from .pricing import price_design, price_lines, quote
 from .checkout import place_order, CheckoutConflict
 
-from .models import Cart, CartItem, Order
+from .models import Cart, CartItem, Order, OrderItem
+from .media import archive, media_response
+from django.shortcuts import get_object_or_404
 from .serializers import (
     CartSerializer, AddToCartSerializer, UpdateCartItemSerializer,
     OrderSerializer, CreateOrderSerializer, AddCustomDesignToCartSerializer
@@ -52,7 +54,7 @@ def get_cart(request, user=None):
                     user_item, created = CartItem.objects.get_or_create(
                         cart=user_cart,
                         product=guest_item.product,
-                        defaults={'quantity': guest_item.quantity},
+                        defaults={'quantity': guest_item.quantity, 'snapshot': guest_item.snapshot},
                     )
                     if not created:
                         user_item.quantity += guest_item.quantity
@@ -98,13 +100,11 @@ class CartView(APIView):
         serializer = CartSerializer(cart, context={'request': request})
         return Response(serializer.data)
     
-    @transaction.atomic
     def post(self, request):
         """Add product to cart."""
         serializer = AddToCartSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         
-        cart = get_cart(request)
         product = Product.objects.filter(id=serializer.validated_data['product_id'], is_active=True).first()
         if not product:
             raise ValidationError('This product is unavailable.')
@@ -118,23 +118,27 @@ class CartView(APIView):
             )
         
         # Add or update cart item
-        cart_item, created = CartItem.objects.get_or_create(
-            cart=cart,
-            product=product,
-            defaults={'quantity': quantity}
-        )
+        cart = get_cart(request)
+        existing = cart.items.filter(product_id=product.pk).values_list('snapshot', flat=True).first()
+        image = existing.get('image') if existing else archive(product.image)
+        with transaction.atomic():
+            cart = Cart.objects.select_for_update().get(pk=cart.pk)
+            cart_item, created = CartItem.objects.get_or_create(
+                cart=cart,
+                product=product,
+                defaults={'quantity': quantity, 'snapshot': {'image': image}}
+            )
         
-        if not created:
-            cart_item.quantity += quantity
-            if cart_item.quantity > product.stock:
-                return Response(
-                    {'error': f'Only {product.stock} items available'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            cart_item.save()
-        price_lines(cart)
+            if not created:
+                cart_item.quantity += quantity
+                if cart_item.quantity > product.stock:
+                    return Response(
+                        {'error': f'Only {product.stock} items available'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+                cart_item.save()
         
-        return Response(CartSerializer(cart, context={'request': request}).data, status=status.HTTP_201_CREATED)
+            return Response(CartSerializer(cart, context={'request': request}).data, status=status.HTTP_201_CREATED)
     
     @transaction.atomic
     def delete(self, request):
@@ -192,6 +196,27 @@ class CartItemView(APIView):
         return Response(CartSerializer(cart, context={"request": request}).data)
 
 
+def capture_design(design):
+    snapshot = design.snapshot or price_design(design.config_json, capture=True)[1]
+    preview_key = design.preview_key or archive(design.preview_image)
+    return {**snapshot, 'name': design.name, 'preview': preview_key}
+
+
+def prepare_cart(cart):
+    # Pre-migration carts are upgraded once, before pricing and outside the order lock.
+    pending = cart.items.filter(snapshot={}).select_related('product', 'custom_design')
+    for item in pending:
+        if item.custom_design_id and item.custom_design.user_id == cart.user_id:
+            snapshot = capture_design(item.custom_design)
+        elif item.product_id:
+            snapshot = {'image': archive(item.product.image)}
+        else:
+            continue
+        cart.items.filter(pk=item.pk, snapshot={}, custom_design_id=item.custom_design_id,
+                          product_id=item.product_id).update(snapshot=snapshot)
+    return cart
+
+
 class AddCustomDesignToCartView(APIView):
     """
     POST /api/v1/cart/custom/  - Add a saved custom design to the cart.
@@ -199,7 +224,6 @@ class AddCustomDesignToCartView(APIView):
     authentication_classes = [JWTAuthentication, CsrfExemptSessionAuthentication]
     permission_classes = [IsAuthenticated]
 
-    @transaction.atomic
     def post(self, request):
         from apps.customization.models import CustomDesign
 
@@ -217,25 +241,55 @@ class AddCustomDesignToCartView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        cart = get_cart(request)
-        if design.status == CustomDesign.STATUS_ORDERED:
-            raise ValidationError('Save a new copy of this design before ordering again.')
-        _, created = CartItem.objects.get_or_create(
-            cart=cart,
-            custom_design=design,
-            defaults={'quantity': quantity},
-        )
-        price_lines(cart)
+        snapshot = capture_design(design)
+        with transaction.atomic():
+            cart = get_cart(request)
+            current = get_object_or_404(CustomDesign.objects.select_for_update(), pk=design.pk, user=request.user)
+            if current.updated_at != design.updated_at:
+                raise ValidationError('Your design changed. Please review it before adding it again.')
+            if current.status == CustomDesign.STATUS_ORDERED:
+                raise ValidationError('Save a new copy of this design before ordering again.')
+            replacing = serializer.validated_data.get('replace_item_id')
+            if replacing:
+                item = get_object_or_404(cart.items.select_for_update(), pk=replacing,
+                                         custom_design__isnull=False)
+                if cart.items.filter(custom_design=current).exclude(pk=item.pk).exists():
+                    raise ValidationError('That design is already in your cart.')
+                item.custom_design = current
+                item.snapshot = snapshot
+                item.save(update_fields=['custom_design', 'snapshot'])
+                created = False
+            else:
+                _, created = CartItem.objects.get_or_create(
+                    cart=cart, custom_design=current, defaults={'quantity': quantity, 'snapshot': snapshot},
+                )
+            price_lines(cart)
 
-        return Response(
-            CartSerializer(cart, context={'request': request}).data,
-            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
-        )
+            return Response(
+                CartSerializer(cart, context={'request': request}).data,
+                status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+            )
 
 
 # =============================================================================
 # ORDER VIEWS
 # =============================================================================
+
+class CartPreviewView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        item = get_object_or_404(CartItem, pk=pk, cart__user=request.user, custom_design__isnull=False)
+        return media_response(item.snapshot.get('preview'))
+
+
+class OrderImageView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        item = get_object_or_404(OrderItem, pk=pk, order__user=request.user)
+        return media_response(item.image_key)
+
 
 class OrderListCreateView(generics.ListCreateAPIView):
     """
@@ -299,7 +353,7 @@ class CartSummaryView(APIView):
     
     def get(self, request):
         code = request.query_params.get('coupon', '').strip()
-        _, _, summary = quote(get_cart(request), code)
+        _, _, summary = quote(prepare_cart(get_cart(request)), code)
         return Response({'success': True, 'data': summary})
 
 
@@ -311,5 +365,5 @@ class ApplyCouponView(APIView):
         code = request.data.get('code')
         if not isinstance(code, str) or not code.strip() or len(code) > 50:
             raise ValidationError('Enter a valid coupon code.')
-        _, _, summary = quote(get_cart(request), code.strip())
+        _, _, summary = quote(prepare_cart(get_cart(request)), code.strip())
         return Response({'success': True, 'data': summary})

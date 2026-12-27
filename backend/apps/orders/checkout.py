@@ -152,7 +152,8 @@ def place_order(request, data, get_cart):
     )
     OrderItem.objects.bulk_create([
         OrderItem(order=order, product=line.item.product,
-                  product_name=line.item.product.name if line.item.product_id else line.item.custom_design.name,
+                  product_name=line.item.product.name if line.item.product_id else line.customization['name'],
+                  image_key=line.customization.get('preview', '') or line.item.snapshot.get('image', ''),
                   product_price=line.unit_price, quantity=line.item.quantity,
                   customization=line.customization, inventory=line.inventory)
         for line in lines

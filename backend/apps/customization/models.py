@@ -68,6 +68,8 @@ class CustomDesign(models.Model):
     )
     name = models.CharField(max_length=200)
     config_json = models.JSONField(default=dict)
+    snapshot = models.JSONField(default=dict, blank=True, editable=False)
+    preview_key = models.CharField(max_length=255, blank=True, editable=False)
     preview_image = models.ImageField(upload_to='designs/previews/', blank=True, null=True)
     total_price = models.DecimalField(
         max_digits=10,

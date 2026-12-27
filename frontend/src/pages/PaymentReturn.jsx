@@ -1,5 +1,6 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import OrderItems, { orderStatus, rupees } from '../components/OrderItems';
 import { paymentService } from '../services/api';
 import { paymentLabel, paymentMessage, redirectToSafepay } from '../services/safepay';
 
@@ -73,7 +74,7 @@ export default function PaymentReturn() {
         <h1 className="text-2xl font-display font-semibold">Order #{orderNumber}</h1>
         <div role="status" aria-live="polite">
           {checking ? 'Checking your payment with Safepay…' : order && paymentLabel(order)}
-          {order && <p className="mt-2 font-semibold">Rs. {order.total}</p>}
+          {order && <p className="mt-2 font-semibold">{orderStatus(order)} · {rupees(order.total)}</p>}
           {paid && <p className="mt-2">Your payment has been verified. Thank you for your order.</p>}
           {cancelled && order?.payment_status === 'pending' && !checking && (
             <p className="mt-2">You left checkout. You can resume this order below.</p>
@@ -93,6 +94,16 @@ export default function PaymentReturn() {
           <button type="button" disabled={retrying} className="btn-primary w-full" onClick={retry}>
             {retrying ? 'Opening Safepay…' : 'Retry payment'}
           </button>
+        )}
+        {order && !checking && (
+          <details className="text-left">
+            <summary className="cursor-pointer font-medium">Order details</summary>
+            <OrderItems items={order.items} />
+            <p>Subtotal {rupees(order.subtotal)}</p>
+            {Number(order.discount) > 0 && <p>Discount −{rupees(order.discount)}</p>}
+            <p>Shipping {rupees(order.shipping_cost)}</p>
+            <strong>Total {rupees(order.total)}</strong>
+          </details>
         )}
         <Link className="btn-outline w-full" to="/orders">My Orders</Link>
       </section>

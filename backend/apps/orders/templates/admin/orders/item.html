@@ -1,0 +1,80 @@
+{% load static %}
+<section class="ordered-item">
+  <header>
+    {% if image %}<img src="{{ image }}" loading="lazy" width="112" height="112" alt="{{ item.product_name }} preview">
+    {% else %}<span>Preview unavailable</span>{% endif %}
+    <div>
+      <strong>{{ item.product_name }}</strong>
+      {% if custom %}<span class="custom-badge">Custom Design</span>
+        {% if design_id %} #{{ design_id }}{% endif %}
+      {% endif %}
+      <p>{{ item.quantity }} &times; Rs. {{ item.product_price }} &middot; Subtotal Rs. {{ item.subtotal }}</p>
+      {% if custom %}
+        <p>{% if category %}{{ category }} &middot; {% endif %}
+          {% if length %}{{ length }} cm &middot; {% endif %}
+          {% if sequence %}{{ sequence|length }} beads per bracelet{% endif %}
+          {% if material %} &middot; {{ material }}{% endif %}
+          {% if color %} &middot; {{ color.name }}{% endif %}
+          {% if chain %} &middot; {{ chain.name }}{% endif %}
+          {% if charms and ring %} &middot; {{ ring|capfirst }} rings{% endif %}
+        </p>
+      {% endif %}
+    </div>
+  </header>
+  {% if custom %}
+    {% if parts %}
+    <div class="component-table">
+      <table>
+        <thead><tr><th>Component</th><th>ID</th><th>Per bracelet</th><th>Required</th><th>Unit (Rs.)</th><th>Total (Rs.)</th></tr></thead>
+        <tbody>
+          {% for part in parts %}
+          <tr>
+            <td>
+              {% if part.visual.thumbnail %}<img src="{{ part.visual.thumbnail }}" loading="lazy" width="32" height="32" alt="">{% endif %}
+              {{ part.name }}{% if part.visual.size_mm %} &middot; {{ part.visual.size_mm }} mm{% endif %}
+              {% if part.visual.color %} &middot; {{ part.visual.color.name }}{% endif %}
+              {% if part.visual.material %} &middot; {{ part.visual.material.name }}{% endif %}
+            </td>
+            <td>{{ part.id }}</td><td>{{ part.quantity|default:"1" }}</td>
+            <td>{% if part.visual %}{{ part.required|default:"—" }}{% else %}—{% endif %}</td>
+            <td>{{ part.price|default:"—" }}</td><td>{{ part.total|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+    {% if sequence %}
+      <h3>Bead sequence</h3>
+      <ol class="bead-sequence">
+        {% for bead in sequence %}
+          <li><b>{{ forloop.counter }}</b>
+            {% if bead.thumbnail %}<img src="{{ bead.thumbnail }}" loading="lazy" width="36" height="36" alt="">{% endif %}
+            {{ bead.name|default:"Bead" }} #{{ bead.id }}
+          </li>
+        {% endfor %}
+      </ol>
+    {% endif %}
+    {% for charm in charms %}
+      <p>{{ charm.name|default:"Charm" }} #{{ charm.id }} {{ charm.variantColor|default:"" }}
+        {% if charm.after %} &middot; Between beads {{ charm.after }} and {{ charm.before }}{% endif %}
+        {% if charm.angle != None %} &middot; {{ charm.angle|floatformat:3 }} rad{% endif %}
+      </p>
+    {% endfor %}
+    {% if viewer %}
+      <button type="button" class="button" data-view-design>View 3D Design</button>
+      {{ viewer|json_script }}
+      <dialog aria-label="Read-only bracelet inspection" data-viewer="{% get_static_prefix %}orders/viewer/viewer.js">
+        <header><strong>{{ item.product_name }}</strong><button type="button" data-close>Close</button></header>
+        <p role="status">Loading 3D design...</p>
+        <div class="design-canvas"></div>
+        <div class="design-fallback" hidden>
+          {% if image %}<img src="{{ image }}" width="200" height="200" alt="Ordered design">{% endif %}
+          <p>{% for bead in sequence %}{{ forloop.counter }}. {{ bead.name }} #{{ bead.id }}{% if not forloop.last %} &middot; {% endif %}{% endfor %}</p>
+        </div>
+      </dialog>
+    {% else %}
+      <p>Exact 3D reconstruction unavailable. Only recorded details are shown.</p>
+    {% endif %}
+  {% endif %}
+</section>

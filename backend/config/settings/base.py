@@ -160,6 +160,8 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # Media files
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+# Never expose order media via the development /media/ route.
+ORDER_MEDIA_ROOT = Path(os.getenv('ORDER_MEDIA_ROOT', BASE_DIR / 'private-media'))
 
 # Storage backends (Django 4.2 STORAGES). Production overrides 'default' to
 # Cloudinary; static files are always served compressed by WhiteNoise.
