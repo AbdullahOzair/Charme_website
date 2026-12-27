@@ -84,7 +84,8 @@ const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, user, logout } = useAuthStore();
-  const { totalItems, fetchCart } = useCartStore();
+  const totalItems = useCartStore(state => state.totalItems);
+  const fetchCart = useCartStore(state => state.fetchCart);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -95,8 +96,8 @@ const Navbar = () => {
   };
 
   useEffect(() => {
-    fetchCart();
-  }, [isAuthenticated]);
+    if (isAuthenticated || localStorage.getItem('guest_cart_id')) fetchCart();
+  }, [isAuthenticated, fetchCart]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -397,7 +398,7 @@ const Navbar = () => {
                         </p>
                       </div>
                       <Link
-                        to="/login"
+                        to="/login" state={{ from: { pathname: location.pathname, search: location.search } }}
                         className="block w-full py-3 text-center text-sm rounded-full transition-all duration-300
                                  hover:shadow-lg hover:scale-105"
                         style={{ 
@@ -410,7 +411,7 @@ const Navbar = () => {
                         Sign In
                       </Link>
                       <Link
-                        to="/register"
+                        to="/register" state={{ from: { pathname: location.pathname, search: location.search } }}
                         className="block w-full py-3 text-center text-sm rounded-full transition-all duration-300
                                  border-2 hover:bg-rose-50 hover:scale-105"
                         style={{ 
@@ -525,7 +526,7 @@ const Navbar = () => {
               ) : (
                 <div className="space-y-4">
                   <Link
-                    to="/login"
+                    to="/login" state={{ from: { pathname: location.pathname, search: location.search } }}
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="block w-full py-4 text-center rounded-full text-white transition-all duration-300 hover:shadow-lg"
                     style={{ 
@@ -537,7 +538,7 @@ const Navbar = () => {
                     Sign In
                   </Link>
                   <Link
-                    to="/register"
+                    to="/register" state={{ from: { pathname: location.pathname, search: location.search } }}
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="block w-full py-4 text-center rounded-full border-2 transition-all duration-300 hover:bg-rose-50"
                     style={{ 

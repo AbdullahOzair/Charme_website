@@ -1,3 +1,4 @@
+import { resized } from '../../services/productImages';
 // frontend/src/components/configurator/BeadPanel.jsx
 import { useState } from 'react';
 import useConfiguratorStore from '../../stores/configuratorStore';
@@ -101,7 +102,7 @@ const BeadPanel = ({ beads, materials, colors }) => {
                 {/* Image area — the visual anchor of the card */}
                 {(bead.image || bead.thumbnail) ? (
                   <img
-                    src={bead.image || bead.thumbnail}
+                    loading="lazy" decoding="async" src={resized(bead.image || bead.thumbnail, 240)}
                     alt={bead.name}
                     className="w-full aspect-square object-contain rounded-md mb-1.5 bg-white border border-neutral-100"
                   />

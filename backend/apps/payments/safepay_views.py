@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.orders.serializers import OrderSerializer
-from . import safepay, settlement
+from . import safepay, settlement, raast
 from .models import Payment, PaymentAttempt, PaymentEvent
 
 
@@ -17,6 +17,27 @@ class SafepayOrderView(APIView):
             Payment.objects.select_related('order'), method=Payment.Method.SAFEPAY,
             order__order_number=order_number, order__user=request.user,
         )
+
+
+class RaastAvailabilityView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        flags = raast.capabilities()
+        return Response({'card': flags.get('CYBERSOURCE', False), 'raast': raast.available()})
+
+
+class RaastCheckoutView(SafepayOrderView):
+    def post(self, request, order_number):
+        payment = self.get_payment(request, order_number)
+        if not isinstance(request.data, dict):
+            return Response({'error': 'Invalid payment request.'}, status=400)
+        payer = raast.validate_payer(request.data) if request.data else None
+        try:
+            info = raast.initiate(payment, payer)
+        except safepay.GatewayError:
+            return Response({'error': 'Unable to start Raast. Check the order status.'}, status=503)
+        return Response({'raast': info})
 
 
 class SafepayCheckoutView(SafepayOrderView):
@@ -36,11 +57,17 @@ class SafepayStatusView(SafepayOrderView):
         attempt = payment.attempts.first()
         if payment.status not in settlement.FINAL and not payment.reconciliation_issue:
             try:
-                settlement.refresh(attempt)
+                if safepay.intent(payment) == 'RAAST':
+                    raast.poll(payment)
+                else:
+                    settlement.refresh(attempt)
             except safepay.GatewayError:
                 settlement.expire(payment.pk)
         payment.refresh_from_db()
-        return Response(OrderSerializer(payment.order).data, headers={'Cache-Control': 'no-store'})
+        data = OrderSerializer(payment.order).data
+        if safepay.intent(payment) == 'RAAST':
+            data['raast'] = raast.current_rail(payment)
+        return Response(data, headers={'Cache-Control': 'no-store'})
 
 
 class SafepayWebhookView(APIView):

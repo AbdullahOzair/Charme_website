@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect, useRef } from 'react';
+import { responsiveImage } from '../services/productImages';
 
 const LazyImage = ({ 
   src, 
@@ -14,6 +15,7 @@ const LazyImage = ({
 }) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [isInView, setIsInView] = useState(false);
+  const [failed, setFailed] = useState(false);
   const imgRef = useRef(null);
 
   const aspectRatioClasses = {
@@ -30,6 +32,15 @@ const LazyImage = ({
   };
 
   useEffect(() => {
+    setFailed(false);
+    setIsLoaded(false);
+  }, [src]);
+
+  useEffect(() => {
+    if (!window.IntersectionObserver) {
+      setIsInView(true);
+      return;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -64,9 +75,11 @@ const LazyImage = ({
       )}
       
       {/* Actual Image */}
-      {isInView && (
+      {isInView && !failed && (
         <img
-          src={src}
+          {...responsiveImage(src, [360, 640, 960], '(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')}
+          decoding="async"
+          onError={() => { setFailed(true); setIsLoaded(true); }}
           alt={alt}
           onLoad={() => setIsLoaded(true)}
           className={`

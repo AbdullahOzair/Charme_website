@@ -29,6 +29,6 @@ export function paymentLabel(order) {
     failed: 'Payment failed', cancelled: 'Payment cancelled', expired: 'Reservation expired',
     refunded: 'Refunded', partial_refund: 'Partially refunded', review: 'Payment under review',
   };
-  const method = order.payment_method === 'safepay' ? 'Safepay' : order.payment_method;
+  const method = order.payment_method === 'raast' ? 'Raast' : order.payment_method === 'safepay' ? 'Safepay' : order.payment_method;
   return method + ' · ' + (status[order.payment_status] || 'Status unavailable');
 }

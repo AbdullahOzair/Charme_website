@@ -23,7 +23,7 @@ from apps.cart.models import Coupon
 from apps.customization.models import CustomDesign
 from apps.orders.models import Cart, CartItem, Order
 from apps.products.models import Product
-from . import safepay, settlement
+from . import safepay, settlement, raast
 from .models import Payment, PaymentAttempt, PaymentEvent
 
 ROOT = '/api/v1/'
@@ -52,6 +52,8 @@ def product():
 @override_settings(**TEST_CONFIG)
 class CheckoutTests(TestCase):
     def setUp(self):
+        self.addCleanup(raast.cache.clear)
+        raast.cache.set(raast.capability_key(), {'CYBERSOURCE': True, 'RAAST': False})
         self.user = User.objects.create_user('buyer@example.test')
         self.client = APIClient()
         self.client.force_authenticate(self.user)
@@ -188,6 +190,15 @@ class CheckoutTests(TestCase):
         self.coupon.refresh_from_db()
         self.assertEqual(self.coupon.times_used, 0)
 
+    @patch('apps.payments.safepay.request_data', side_effect=safepay.GatewayError('Safepay HTTP 401'))
+    def test_unavailable_gateway_preserves_cart(self, gateway):
+        raast.cache.clear()
+        for method in ('safepay', 'raast'):
+            self.assertEqual(self.post('orders', checkout_data(self.summary(), method)).status_code, 400)
+        self.assertFalse(Order.objects.exists())
+        self.assertTrue(self.cart.items.exists())
+        self.assertEqual(gateway.call_count, 1)
+
     def test_missing_or_live_configuration(self):
         for settings in [dict(SAFEPAY_WEBHOOK_SECRET=''), dict(SAFEPAY_SECRET_KEY=''),
                          dict(SAFEPAY_ENVIRONMENT='production'), dict(SAFEPAY_BASE_URL='https://api.getsafepay.com'),
@@ -212,6 +223,8 @@ class CheckoutTests(TestCase):
 @override_settings(**TEST_CONFIG)
 class GatewayTests(TestCase):
     def setUp(self):
+        self.addCleanup(raast.cache.clear)
+        raast.cache.set(raast.capability_key(), {'CYBERSOURCE': True, 'RAAST': False})
         self.user = User.objects.create_user('buyer@example.test')
         self.client = APIClient()
         self.client.force_authenticate(self.user)
@@ -341,6 +354,47 @@ class GatewayTests(TestCase):
         self.attempt.save()
         self.assertEqual(self.start().status_code, 400)
         gateway.assert_not_called()
+
+    @override_settings(SAFEPAY_RAAST_ENABLED=True)
+    @patch('apps.payments.safepay.request_data')
+    def test_raast_qr_rtp_and_recovery(self, gateway):
+        self.payment.gateway_response = {'intent': 'RAAST'}
+        self.payment.save()
+        raast.cache.set(raast.capability_key(), {'RAAST': True})
+        self.provider['intent'] = 'RAAST'
+        expires = int(timezone.now().timestamp()) + 900
+        qr = dict(self.provider, raast_payment={'kind': 'DYNAMIC_QR', 'status': 'INITIATED',
+                  'expires_at': {'seconds': expires}, 'qr_code': {'code': 'test-qr'}})
+        url = self.url + 'raast/'
+        gateway.side_effect = [{'tracker': self.provider, 'capabilities': {'RAAST': True}},
+                               'token', {'tracker': qr}]
+        result = self.client.post(url, {}, format='json')
+        self.assertEqual(result.data['raast']['qr'], 'test-qr')
+        self.assertEqual(gateway.call_args.args[2]['payload']['raast']['kind'], 'DYNAMIC_QR')
+        self.assertNotIn('payer', gateway.call_args.args[2]['payload']['raast'])
+        rtp = dict(self.provider, raast_payment={'kind': 'RTP', 'status': 'INITIATED',
+                   'expires_at': {'seconds': expires}})
+        gateway.side_effect = [self.provider, 'token', {'tracker': qr}, 'token', {'tracker': rtp}]
+        payer = {'identifier_kind': 'RAAST_ID', 'identifier': '03001234567'}
+        result = self.client.post(url, payer, format='json')
+        self.assertEqual(result.data['raast']['kind'], 'RTP')
+        self.assertEqual(gateway.call_args.args[2]['action'], 'CREATE_RAAST_PAYMENT')
+        self.payment.refresh_from_db()
+        self.assertNotIn(payer['identifier'], str(self.payment.gateway_response))
+        gateway.side_effect = [self.provider, 'token', {'tracker': rtp}]
+        self.assertEqual(self.client.post(url, {}, format='json').data['raast']['kind'], 'RTP')
+        self.assertEqual(self.payment.attempts.count(), 1)
+        rtp['raast_payment']['status'] = 'REJECTED'
+        gateway.side_effect = ['token', {'tracker': rtp}]
+        self.assertEqual(self.client.get(self.url + 'status/').data['payment_status'], 'failed')
+
+    def test_raast_identifier_and_qr_expiry(self):
+        self.assertEqual(raast.validate_payer({'identifier_kind': 'IBAN',
+                         'identifier': 'PK36SCBL0000001123456702'})['identifier_kind'], 'IBAN')
+        self.payment.gateway_response = {'intent': 'RAAST', 'raast': {
+            'kind': 'DYNAMIC_QR', 'status': 'INITIATED', 'expires_at': 1, 'qr': 'test'}}
+        self.assertEqual(raast.current_rail(self.payment)['status'], 'EXPIRED')
+        self.assertIsNone(raast.current_rail(self.payment)['qr'])
 
     def test_bad_webhooks(self):
         self.attach()

@@ -4,20 +4,21 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal, X } from 'lucide-react';
-import { productsAPI } from '../services/api';
+import { useProducts, productQuery } from '../services/catalog';
+import { useQueryClient } from '@tanstack/react-query';
 import ProductCard from '../components/ProductCard';
 import { LoadingGrid } from '../components/LoadingSpinner';
 import { ErrorMessage, EmptyState } from '../components/ErrorMessage';
-import { useDebounce } from '../hooks/useApi';
+import { useDebounce } from '../hooks/useDebounce';
 
 const Shop = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const client = useQueryClient();
+  const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({
     search: searchParams.get('search') || '',
+    category: searchParams.get('category') || '',
     min_price: searchParams.get('min_price') || '',
     max_price: searchParams.get('max_price') || '',
     ordering: searchParams.get('ordering') || '-created_at',
@@ -25,29 +26,24 @@ const Shop = () => {
 
   const debouncedSearch = useDebounce(filters.search, 500);
 
-  const fetchProducts = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await productsAPI.getAll({
-        ...filters,
-        search: debouncedSearch,
-      });
-      setProducts(response.data.results || response.data || []);
-    } catch (error) {
-      console.error('Failed to fetch products:', error);
-      setError('Failed to load products. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const params = { ...filters, search: debouncedSearch.trim() };
+  const query = useProducts(params, page);
+  const products = query.data?.results ?? [];
+  const count = query.data?.count ?? 0;
+  const loading = query.isPending;
+  const error = query.isError && 'Unable to refresh products. Please try again.';
+  const hasNext = page * 12 < count;
+  const fetchProducts = query.refetch;
 
   useEffect(() => {
-    fetchProducts();
-  }, [debouncedSearch, filters.min_price, filters.max_price, filters.ordering]);
+    if (!query.isPlaceholderData && !query.isFetching && hasNext) {
+      client.prefetchQuery(productQuery(params, page + 1));
+    }
+  }, [client, page, hasNext, query.isFetching, query.isPlaceholderData, filters, debouncedSearch]);
 
   const handleFilterChange = (key, value) => {
     const newFilters = { ...filters, [key]: value };
+    setPage(1);
     setFilters(newFilters);
     
     // Update URL
@@ -59,7 +55,9 @@ const Shop = () => {
   };
 
   const clearFilters = () => {
+    setPage(1);
     setFilters({
+      category: '',
       search: '',
       min_price: '',
       max_price: '',
@@ -68,7 +66,7 @@ const Shop = () => {
     setSearchParams({});
   };
 
-  const hasActiveFilters = filters.search || filters.min_price || filters.max_price;
+  const hasActiveFilters = filters.category || filters.search || filters.min_price || filters.max_price;
 
   return (
     <div className="min-h-screen bg-neutral-50">
@@ -149,6 +147,19 @@ const Shop = () => {
                 />
               </div>
 
+              {query.data?.categories.length > 0 && (
+                <div className="mb-6">
+                  <label className="label" htmlFor="category">Collection</label>
+                  <select id="category" className="input" value={filters.category}
+                    onChange={event => handleFilterChange('category', event.target.value)}>
+                    <option value="">All collections</option>
+                    {query.data.categories.map(category => (
+                      <option key={category.id} value={category.slug}>{category.name}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               {/* Price Range */}
               <div className="mb-6">
                 <label className="label">Price Range (Rs.)</label>
@@ -194,6 +205,7 @@ const Shop = () => {
                 <div className="space-y-2">
                   <button
                     onClick={() => {
+                      setPage(1);
                       setFilters({ ...filters, max_price: '2000' });
                     }}
                     className="w-full text-left text-sm text-neutral-700 hover:text-neutral-900 
@@ -203,6 +215,7 @@ const Shop = () => {
                   </button>
                   <button
                     onClick={() => {
+                      setPage(1);
                       setFilters({ ...filters, min_price: '2000', max_price: '5000' });
                     }}
                     className="w-full text-left text-sm text-neutral-700 hover:text-neutral-900 
@@ -212,6 +225,7 @@ const Shop = () => {
                   </button>
                   <button
                     onClick={() => {
+                      setPage(1);
                       setFilters({ ...filters, min_price: '5000' });
                     }}
                     className="w-full text-left text-sm text-neutral-700 hover:text-neutral-900 
@@ -227,10 +241,10 @@ const Shop = () => {
           {/* Products Grid */}
           <div className="flex-1">
             {/* Results Count */}
-            {!loading && !error && (
+            {!loading && !error && !query.isFetching && (
               <div className="mb-6 flex items-center justify-between">
                 <p className="text-sm text-neutral-600">
-                  {products.length} {products.length === 1 ? 'product' : 'products'} found
+                  {count} {count === 1 ? 'product' : 'products'} found
                 </p>
               </div>
             )}
@@ -241,19 +255,32 @@ const Shop = () => {
             )}
 
             {/* Loading */}
+            {query.isFetching && <p role="status" className="mb-4 text-sm text-neutral-600">
+              {products.length ? 'Refreshing products?' : 'Loading the collection?'}
+            </p>}
             {loading && <LoadingGrid count={8} />}
 
             {/* Products */}
-            {!loading && !error && products.length > 0 && (
+            {products.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 md:gap-8">
                 {products.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                  <ProductCard key={product.id} product={product} refreshing={query.isFetching || query.isError} />
                 ))}
               </div>
             )}
 
+            {(page > 1 || hasNext) && (
+              <nav aria-label="Product pages" className="flex items-center justify-center gap-4 mt-8">
+                <button className="btn-outline" disabled={page === 1 || query.isFetching}
+                  onClick={() => setPage(page - 1)}>Previous</button>
+                <span>Page {page}</span>
+                <button className="btn-outline" disabled={!hasNext || query.isFetching}
+                  onClick={() => setPage(page + 1)}>Next</button>
+              </nav>
+            )}
+
             {/* Empty State */}
-            {!loading && !error && products.length === 0 && (
+            {!loading && !error && !query.isFetching && products.length === 0 && (
               <EmptyState
                 title="No products found"
                 message={hasActiveFilters ? "Try adjusting your filters" : "Check back soon for new items"}

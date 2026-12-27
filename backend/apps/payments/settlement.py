@@ -166,13 +166,15 @@ def refresh(attempt, event=None):
 
 
 @atomic_write
-def claim_attempt(payment_id):
+def claim_attempt(payment_id, expected_rail=None):
     payment = locked_payment(payment_id)
     order = payment.order
     if (payment.status not in RETRYABLE or payment.reconciliation_issue
             or order.status != Order.Status.PENDING):
         raise ValidationError('This order is unavailable for payment. Check the order status.')
     attempt = payment.attempts.first()
+    if payment.gateway_response.get('raast') != expected_rail:
+        raise ValidationError('Payment changed. Refresh the status before continuing.')
     if attempt.initializing:
         raise ValidationError('Payment is already being prepared. Please check your order shortly.')
     if attempt.status in (Status.CANCELLED, Status.EXPIRED) or (
@@ -187,7 +189,7 @@ def claim_attempt(payment_id):
 
 
 @atomic_write
-def finish_initialization(attempt, error=None):
+def finish_initialization(attempt, error=None, rail=None):
     payment = locked_payment(attempt.payment_id)
     current = payment.attempts.select_for_update().get(pk=attempt.pk)
     if not current.initializing or current.initialization_started_at != attempt.initialization_started_at:
@@ -208,6 +210,8 @@ def finish_initialization(attempt, error=None):
             payment.status = Status.FAILED
             payment.error_message = str(error)
         else:
+            if rail:
+                payment.gateway_response['raast'] = rail
             current.status = Status.PENDING
             current.failure_reason = ''
             payment.status = Status.PENDING
@@ -218,7 +222,15 @@ def finish_initialization(attempt, error=None):
     return payment.status == Status.PENDING and not payment.order.released_at
 
 
+def save_tracker(attempt):
+    return PaymentAttempt.objects.filter(
+        pk=attempt.pk, initializing=True, initialization_started_at=attempt.initialization_started_at
+    ).update(tracker=attempt.tracker)
+
+
 def start_checkout(payment):
+    if safepay.intent(payment) != 'CYBERSOURCE':
+        raise ValidationError('This order uses Raast.')
     if not safepay.configured():
         raise safepay.GatewayError('Sandbox configuration unavailable')
     latest = payment.attempts.first()
@@ -231,10 +243,7 @@ def start_checkout(payment):
             # Persist the tracker before the passport request. A token timeout
             # can then be retried against the same tracker, never a second charge.
             attempt.tracker = safepay.create_tracker(attempt)
-            saved = PaymentAttempt.objects.filter(
-                pk=attempt.pk, initializing=True, initialization_started_at=attempt.initialization_started_at
-            ).update(tracker=attempt.tracker)
-            if not saved:
+            if not save_tracker(attempt):
                 raise safepay.GatewayError('Payment initialization interrupted')
         url = safepay.checkout_url(attempt)
     except safepay.GatewayError as exc:

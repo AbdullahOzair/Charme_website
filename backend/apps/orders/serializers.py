@@ -276,7 +276,10 @@ class OrderSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'order_number', 'subtotal', 'total', 'created_at']
 
     def get_payment_method(self, obj):
-        return obj.payment.method if hasattr(obj, 'payment') else None
+        payment = getattr(obj, 'payment', None)
+        if payment and payment.method == Payment.Method.SAFEPAY and payment.gateway_response.get('intent') == 'RAAST':
+            return 'raast'
+        return payment.method if payment else None
 
     def get_payment_status(self, obj):
         return obj.payment.status if hasattr(obj, 'payment') else None
@@ -301,7 +304,7 @@ class CreateOrderSerializer(serializers.Serializer):
     customer_email = serializers.EmailField(max_length=254)
     notes = serializers.CharField(max_length=500, required=False, allow_blank=True, default='')
     coupon_code = serializers.CharField(max_length=50, required=False, allow_blank=True, default='')
-    payment_method = serializers.ChoiceField(choices=[Payment.Method.COD, Payment.Method.SAFEPAY])
+    payment_method = serializers.ChoiceField(choices=[Payment.Method.COD, Payment.Method.SAFEPAY, 'raast'])
     checkout_key = serializers.UUIDField()
     quote_id = serializers.RegexField(r'^[a-f0-9]{64}$')
     expected_total = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0)

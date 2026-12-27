@@ -62,6 +62,7 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
+    'apps.products.catalog.PrivateApiResponses',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -101,8 +102,8 @@ if _DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.parse(
             _DATABASE_URL,
-            conn_max_age=600,          # reuse connections (Neon-friendly)
-            ssl_require=True,          # Neon requires SSL
+            conn_max_age=int(os.getenv('DB_CONN_MAX_AGE', '60')),
+            ssl_require=True,
         ),
     }
 else:
@@ -116,6 +117,16 @@ else:
             'PORT': os.environ.get('DB_PORT', '5432'),
         }
     }
+
+if DATABASES['default']['ENGINE'] == 'django.db.backends.postgresql':
+    db = DATABASES['default']
+    db['CONN_HEALTH_CHECKS'] = True
+    db.setdefault('OPTIONS', {}).setdefault('connect_timeout', 10)
+    db['DISABLE_SERVER_SIDE_CURSORS'] = '-pooler.' in db.get('HOST', '')
+    if os.getenv('DATABASE_DIRECT_URL') and _DATABASE_URL:
+        DATABASES['direct'] = dj_database_url.parse(
+            os.environ['DATABASE_DIRECT_URL'], conn_max_age=0, ssl_require=True
+        )
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
@@ -222,6 +233,7 @@ CORS_ALLOW_HEADERS = [
     'x-csrftoken',
     'x-requested-with',
     'x-guest-cart',
+    'x-flaircharmz-auth',
 ]
 
 # Session Configuration for Guest Cart
@@ -241,6 +253,7 @@ CSRF_TRUSTED_ORIGINS = [
 
 # Payment Gateway Settings
 # Safepay Payments 2.0. The gateway checks the environment and host before sending credentials.
+SAFEPAY_RAAST_ENABLED = os.getenv('SAFEPAY_RAAST_ENABLED', 'false').lower() == 'true'
 SAFEPAY_ENVIRONMENT = os.environ.get('SAFEPAY_ENVIRONMENT', 'sandbox')
 SAFEPAY_BASE_URL = os.environ.get('SAFEPAY_BASE_URL', 'https://sandbox.api.getsafepay.com')
 SAFEPAY_CURRENCY = os.environ.get('SAFEPAY_CURRENCY', 'PKR')
@@ -265,6 +278,7 @@ JAZZCASH_POST_URL = os.environ.get('JAZZCASH_POST_URL', 'https://sandbox.jazzcas
 
 # App URLs
 BACKEND_URL  = os.environ.get('BACKEND_URL',  'http://localhost:8000')
+GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID', '').strip()
 FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:3000')
 
 # Google Gemini Vision API — used for bead image analysis in Django admin.
@@ -287,6 +301,12 @@ CACHES = {
         'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
         'LOCATION': 'unique-snowflake',
     }
+}
+
+# Public catalog only. Never share the session or throttle cache.
+CACHES['catalog'] = {
+    'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+    'LOCATION': 'public-catalog', 'OPTIONS': {'MAX_ENTRIES': 128},
 }
 
 # Logging

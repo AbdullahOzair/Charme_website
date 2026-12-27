@@ -8,6 +8,8 @@ from . import views, safepay_views
 app_name = 'payments'
 
 urlpatterns = [
+    path('safepay/capabilities/', safepay_views.RaastAvailabilityView.as_view(), name='safepay-capabilities'),
+    path('safepay/<str:order_number>/raast/', safepay_views.RaastCheckoutView.as_view(), name='raast-checkout'),
     path('safepay/webhook/', safepay_views.SafepayWebhookView.as_view(), name='safepay-webhook'),
     path('safepay/<str:order_number>/checkout/', safepay_views.SafepayCheckoutView.as_view(), name='safepay-checkout'),
     path('safepay/<str:order_number>/status/', safepay_views.SafepayStatusView.as_view(), name='safepay-status'),

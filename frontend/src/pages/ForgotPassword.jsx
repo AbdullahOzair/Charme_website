@@ -5,7 +5,7 @@
  * Matches the Login/Register card styling and reuses PasswordInput.
  */
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { authService } from '../services/api';
 import PasswordInput from '../components/common/PasswordInput';
 import toast from 'react-hot-toast';
@@ -36,6 +36,7 @@ const errText = (err, fallback) => {
 
 const ForgotPassword = () => {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [step, setStep] = useState(1);         // 1 = email, 2 = code + password
   const [done, setDone] = useState(false);
   const [email, setEmail] = useState('');
@@ -96,7 +97,7 @@ const ForgotPassword = () => {
               <p className="text-gray-600 mb-8">
                 Your password has been updated. You can now log in with your new password.
               </p>
-              <button onClick={() => navigate('/login')} className="btn-primary w-full">
+              <button onClick={() => navigate('/login', { state })} className="btn-primary w-full">
                 Back to Login
               </button>
             </div>
@@ -222,7 +223,7 @@ const ForgotPassword = () => {
             <div className="mt-6 text-center">
               <p className="text-gray-600">
                 Remembered it?{' '}
-                <Link to="/login" className="text-primary-600 hover:underline font-medium">
+                <Link to="/login" state={state} className="text-primary-600 hover:underline font-medium">
                   Back to Login
                 </Link>
               </p>

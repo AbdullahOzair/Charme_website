@@ -1,5 +1,6 @@
 // frontend/src/pages/Configurator.jsx
 import { useState, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { RotateCcw, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useConfiguratorStore from '../stores/configuratorStore';
@@ -74,7 +75,8 @@ const Configurator = () => {
   // Kick off background preload of the hand GLB so it's cached before first click
   useHandModel();
 
-  const [showSaveModal,   setShowSaveModal]   = useState(false);
+  const location = useLocation();
+  const [showSaveModal, setShowSaveModal] = useState(Boolean(location.state?.resumeDesign));
   const [showReorder,     setShowReorder]     = useState(false);
   const [showCharmEditor, setShowCharmEditor] = useState(false);
   const [showChainPicker, setShowChainPicker] = useState(false);

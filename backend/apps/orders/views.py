@@ -34,12 +34,13 @@ def _guest_key(request):
 
 
 @transaction.atomic
-def get_cart(request):
+def get_cart(request, user=None):
     """Get or create cart for user/guest, merging a guest cart into the user cart on login."""
     guest_key = _guest_key(request)
 
-    if request.user.is_authenticated:
-        user_cart, _ = Cart.objects.select_for_update().get_or_create(user=request.user)
+    user = user or request.user
+    if user.is_authenticated:
+        user_cart, _ = Cart.objects.select_for_update().get_or_create(user=user)
 
         # Merge a guest cart (by header or session) into the user's cart on login.
         if guest_key:
@@ -254,6 +255,14 @@ class OrderListCreateView(generics.ListCreateAPIView):
     def create(self, request, *args, **kwargs):
         serializer = CreateOrderSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        if data['payment_method'] != 'cod' and not Order.objects.filter(
+            checkout_key=data['checkout_key'], user=request.user
+        ).exists():
+            from apps.payments import raast
+            enabled = raast.available() if data['payment_method'] == 'raast' else raast.capabilities().get('CYBERSOURCE')
+            if not enabled:
+                return Response({'error': 'Online payment is unavailable. Please choose Cash on Delivery.'}, status=400)
         try:
             order, created = place_order(request, serializer.validated_data, get_cart)
         except CheckoutConflict as exc:

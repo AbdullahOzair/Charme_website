@@ -8,7 +8,13 @@ from django.conf import settings
 from django.conf.urls.static import static
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from apps.products import catalog
+
 urlpatterns = [
+    path('health/', catalog.health, name='health'),
+    path('api/v1/catalog/', catalog.products, name='catalog'),
+    path('api/v1/catalog/assets/', catalog.assets, name='catalog-assets'),
+    path('api/v1/catalog/products/<slug:slug>/', catalog.product, name='catalog-product'),
     path('admin/', admin.site.urls),
 
     # API Routes

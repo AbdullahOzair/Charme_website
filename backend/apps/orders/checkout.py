@@ -13,6 +13,7 @@ from rest_framework.exceptions import ValidationError
 from apps.cart.models import Coupon
 from apps.customization.models import CustomDesign
 from apps.payments.models import Payment, PaymentAttempt
+from apps.products.catalog import invalidate_catalog
 from .models import Order, OrderItem
 from .pricing import STOCK, digest, quote, validate_inventory, eligible_coupon, money
 
@@ -65,6 +66,7 @@ def adjust_stock(order, reserve):
             rows = rows.filter(stock__gte=count, is_active=True)
         if rows.update(stock=F('stock') + (-count if reserve else count)) != 1:
             raise ValidationError('Availability changed. Please review your order.')
+    invalidate_catalog()
     if order.coupon_id:
         coupons = Coupon.objects.filter(pk=order.coupon_id)
         if not reserve:
@@ -118,9 +120,14 @@ def place_order(request, data, get_cart):
             raise CheckoutConflict('This checkout has already been submitted. Check your orders.')
         return existing, False
 
-    method = data['payment_method']
+    raast = data['payment_method'] == 'raast'
+    method = Payment.Method.SAFEPAY if raast else data['payment_method']
     if method == Payment.Method.SAFEPAY:
         from apps.payments.safepay import configured
+        if raast:
+            from django.conf import settings
+            if not settings.SAFEPAY_RAAST_ENABLED:
+                raise ValidationError('Raast is unavailable. Please select another payment method.')
         if not configured():
             raise ValidationError('Online payment is unavailable. Please choose Cash on Delivery.')
     cart = get_cart(request)
@@ -151,6 +158,7 @@ def place_order(request, data, get_cart):
         for line in lines
     ])
     payment = Payment.objects.create(order=order, method=method, amount=total,
+                                     gateway_response={'intent': 'RAAST'} if raast else {},
                                      customer_phone=order.shipping_phone, notes=order.notes)
     if method == Payment.Method.SAFEPAY:
         PaymentAttempt.objects.create(payment=payment)

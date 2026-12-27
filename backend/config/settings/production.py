@@ -52,6 +52,11 @@ else:
     # Default DB-backed sessions when there's no Redis
 
 # ── Media storage on Cloudinary (free, no credit card) ──────────────────────
+CACHES['catalog'] = {
+    'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+    'LOCATION': 'public-catalog', 'OPTIONS': {'MAX_ENTRIES': 128},
+}
+
 # Uploaded media (bead/charm images) is stored on Cloudinary's CDN so the
 # Cloudflare Pages frontend can load it over HTTPS. Values come from env.
 # Requires: cloudinary, django-cloudinary-storage (see requirements.txt).

@@ -52,14 +52,18 @@ def configured():
     return True
 
 
-def request_data(method, path, payload=None):
+def request_data(method, path, payload=None, *, bearer=None):
     if not configured():
         raise GatewayError('Sandbox configuration unavailable')
+    headers = {'Accept': 'application/json', 'Content-Type': 'application/json'}
+    if bearer:
+        headers['Authorization'] = 'Bearer ' + bearer
+    else:
+        headers['X-SFPY-MERCHANT-SECRET'] = settings.SAFEPAY_SECRET_KEY
     try:
         response = requests.request(
             method, SANDBOX + path, json=payload, allow_redirects=False, timeout=(3.05, 8),
-            headers={'X-SFPY-MERCHANT-SECRET': settings.SAFEPAY_SECRET_KEY,
-                     'Accept': 'application/json', 'Content-Type': 'application/json'},
+            headers=headers,
         )
         if not 200 <= response.status_code < 300:
             raise GatewayError(f'Safepay HTTP {response.status_code}')
@@ -90,6 +94,10 @@ def validate_money(value, payment):
         raise Mismatch('Safepay amount or currency mismatch')
 
 
+def intent(payment):
+    return payment.gateway_response.get('intent', 'CYBERSOURCE')
+
+
 def validate_tracker(tracker, attempt, *, reporting=False):
     if (not isinstance(tracker, dict) or not isinstance(tracker.get('token'), str)
             or not TRACKER.fullmatch(tracker['token'])):
@@ -98,6 +106,9 @@ def validate_tracker(tracker, attempt, *, reporting=False):
         raise Mismatch('Tracker mismatch')
     if tracker.get('environment') != 'sandbox' or tracker.get('mode') != 'payment':
         raise Mismatch('Safepay environment or mode mismatch')
+    expected = intent(attempt.payment)
+    if tracker.get('intent', 'CYBERSOURCE') != expected:
+        raise Mismatch('Payment intent mismatch')
     client = tracker.get('client')
     if isinstance(client, dict):
         client = client.get('api_key')
@@ -107,7 +118,8 @@ def validate_tracker(tracker, attempt, *, reporting=False):
     if not isinstance(totals, dict):
         raise GatewayError('Missing Safepay totals')
     validate_money(totals.get('quote_amount'), attempt.payment)
-    validate_money(totals.get('base_amount'), attempt.payment)
+    if expected != 'RAAST' or 'base_amount' in totals:
+        validate_money(totals.get('base_amount'), attempt.payment)
     metadata = tracker.get('metadata')
     if reporting and not metadata:
         raise Mismatch('Missing Safepay order reference')
@@ -124,25 +136,36 @@ def validate_tracker(tracker, attempt, *, reporting=False):
 
 
 def create_tracker(attempt):
+    channel = intent(attempt.payment)
     data = request_data('POST', '/order/payments/v3/', {
-        'merchant_api_key': settings.SAFEPAY_API_KEY, 'intent': 'CYBERSOURCE',
+        'merchant_api_key': settings.SAFEPAY_API_KEY, 'intent': channel,
         'mode': 'payment', 'entry_mode': 'raw', 'currency': 'PKR',
         'amount': paisa(attempt.payment), 'include_fees': False,
         'metadata': {'source': 'hosted', 'order_id': attempt.payment.order.order_number},
     })
     tracker = data.get('tracker') if isinstance(data, dict) else None
     validate_tracker(tracker, attempt)
+    capabilities = data.get('capabilities')
+    if channel == 'RAAST' and (not isinstance(capabilities, dict) or capabilities.get('RAAST') is not True):
+        raise GatewayError('Raast is unavailable for this merchant')
+    if isinstance(capabilities, dict) and capabilities.get(channel) is False:
+        raise GatewayError('Payment method unavailable')
     if tracker['state'] != 'TRACKER_STARTED':
         raise GatewayError('Unexpected initial tracker state')
     return tracker['token']
 
 
-def checkout_url(attempt):
-    if not TRACKER.fullmatch(attempt.tracker or ''):
-        raise GatewayError('Invalid tracker')
+def passport():
     token = request_data('POST', '/client/passport/v1/token')
     if not isinstance(token, str) or not re.fullmatch(r'[A-Za-z0-9_+/=.-]{1,4096}', token):
         raise GatewayError('Invalid Safepay authentication token')
+    return token
+
+
+def checkout_url(attempt):
+    if intent(attempt.payment) != 'CYBERSOURCE' or not TRACKER.fullmatch(attempt.tracker or ''):
+        raise GatewayError('Invalid card tracker')
+    token = passport()
     base = settings.FRONTEND_URL.rstrip('/') + '/payment/return/' + attempt.payment.order.order_number
     params = {
         'tracker': attempt.tracker, 'tbt': token, 'environment': 'sandbox', 'source': 'hosted',
@@ -212,6 +235,8 @@ def signed_event(raw, signature):
 
 def validate_event(event, attempt):
     data = event['data']
+    if data.get('intent', 'CYBERSOURCE') != intent(attempt.payment):
+        raise Mismatch('Webhook payment intent mismatch')
     metadata = data.get('metadata', {})
     if not isinstance(metadata, dict) or data.get('environment', 'sandbox') != 'sandbox':
         raise Mismatch('Invalid webhook environment or metadata')

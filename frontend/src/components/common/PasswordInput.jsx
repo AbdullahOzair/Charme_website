@@ -20,8 +20,9 @@ const PasswordInput = ({ className = '', ...props }) => {
         onClick={() => setShow((v) => !v)}
         aria-label={show ? 'Hide password' : 'Show password'}
         title={show ? 'Hide password' : 'Show password'}
-        tabIndex={-1}
-        className="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-gray-600 transition-colors"
+        aria-pressed={show}
+        disabled={props.disabled}
+        className="absolute inset-y-0 right-0 flex items-center px-3 text-gray-600 hover:text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] rounded-xl transition-colors"
       >
         {show ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
       </button>

@@ -5,9 +5,10 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import useCartStore from '../stores/cartStore';
 import useAuthStore from '../stores/authStore';
-import { orderService, cartService } from '../services/api';
+import { orderService, cartService, paymentService } from '../services/api';
 import { paymentMessage, redirectToSafepay } from '../services/safepay';
 import toast from 'react-hot-toast';
+import { refreshCatalog } from '../services/catalog';
 
 const Checkout = () => {
   const navigate = useNavigate();
@@ -20,6 +21,15 @@ const Checkout = () => {
   const storageKey = 'checkout:' + user?.id;
   const [loading, setLoading] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [methods, setMethods] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    paymentService.capabilities(controller.signal)
+      .then(({ data }) => { if (!controller.signal.aborted) setMethods(data); })
+      .catch(() => { if (!controller.signal.aborted) setMethods({}); });
+    return () => controller.abort();
+  }, []);
   const [cartLoaded, setCartLoaded] = useState(false);
   
   // Coupon state
@@ -75,7 +85,7 @@ const Checkout = () => {
             const { data } = await orderService.recoverCheckout(key);
             if (!active) return;
             sessionStorage.removeItem(storageKey);
-            navigate(data.payment_method === 'safepay' ? '/payment/return/' + data.order_number : '/orders',
+            navigate(data.payment_method !== 'cod' ? '/payment/return/' + data.order_number : '/orders',
               { replace: true });
             return;
           } catch (error) {
@@ -185,9 +195,15 @@ const Checkout = () => {
         order = (await orderService.recoverCheckout(key)).data;
       }
       sessionStorage.removeItem(storageKey);
+      refreshCatalog();
       if (order.payment_method === 'cod') {
         toast.success('Order placed. Pay on delivery.');
         navigate('/orders', { replace: true });
+        fetchCart();
+        return;
+      }
+      if (order.payment_method === 'raast') {
+        navigate('/payment/return/' + order.order_number, { replace: true });
         fetchCart();
         return;
       }
@@ -372,21 +388,35 @@ const Checkout = () => {
                     </div>
                   </label>
 
-                  <label className="flex items-center p-4 border rounded-lg cursor-pointer hover:bg-gray-50">
-                    <input
-                      type="radio"
-                      name="payment"
-                      value="safepay"
-                      checked={paymentMethod === 'safepay'}
-                      onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="mr-3"
-                      disabled={loading}
-                    />
-                    <div>
-                      <p className="font-medium">Secure Online Payment</p>
-                      <p className="text-sm text-gray-600">Powered by Safepay</p>
-                    </div>
-                  </label>
+                  {methods?.card && (
+                    <label className="flex items-center p-4 border rounded-lg cursor-pointer hover:bg-gray-50">
+                      <input
+                        type="radio"
+                        name="payment"
+                        value="safepay"
+                        checked={paymentMethod === 'safepay'}
+                        onChange={(e) => setPaymentMethod(e.target.value)}
+                        className="mr-3"
+                        disabled={loading}
+                      />
+                      <div>
+                        <p className="font-medium">Debit/Credit Card</p>
+                        <p className="text-sm text-gray-600">Powered by Safepay</p>
+                      </div>
+                    </label>
+                  )}
+                  {methods?.raast && (
+                    <label className="flex items-center p-4 border rounded-lg cursor-pointer hover:bg-gray-50">
+                      <input type="radio" name="payment" value="raast" className="mr-3"
+                        checked={paymentMethod === 'raast'} disabled={loading}
+                        onChange={event => setPaymentMethod(event.target.value)} />
+                      <span>Raast - JazzCash, Easypaisa and Bank Apps</span>
+                    </label>
+                  )}
+                  {!methods && <p role="status">Checking online payment availability...</p>}
+                  {methods && !methods.card && !methods.raast && (
+                    <p className="text-sm text-gray-600">Online payment is currently unavailable.</p>
+                  )}
                 </div>
               </div>
 

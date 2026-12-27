@@ -3,6 +3,7 @@
  * Features: Zoom, thumbnails, smooth transitions
  */
 import { useState } from 'react';
+import { resized, responsiveImage } from '../services/productImages';
 import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
 
 const ProductImageGallery = ({ mainImage, images = [], productName }) => {
@@ -46,7 +47,9 @@ const ProductImageGallery = ({ mainImage, images = [], productName }) => {
 
         {/* Main Image */}
         <img
-          src={currentImage?.image || '/placeholder-product.jpg'}
+          {...responsiveImage(currentImage?.image, [480, 800, 1280], '(min-width: 768px) 50vw, 100vw')}
+          fetchPriority="high"
+          onError={() => setImageLoaded(true)}
           alt={currentImage?.alt_text || productName}
           className={`w-full h-full object-cover transition-all duration-500 ${
             imageLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
@@ -113,7 +116,8 @@ const ProductImageGallery = ({ mainImage, images = [], productName }) => {
                 }`}
             >
               <img
-                src={img.image || '/placeholder-product.jpg'}
+                src={resized(img.image, 180)}
+                loading="lazy"
                 alt={img.alt_text || `${productName} view ${index + 1}`}
                 className="w-full h-full object-cover"
               />

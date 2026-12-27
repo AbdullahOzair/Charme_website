@@ -1,10 +1,10 @@
 /**
  * Home Page - Dreamy Fairytale Design with Butterfly Signatures + AI Configurator
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Sparkles, Gem, Wand2 } from 'lucide-react';
-import { productsAPI } from '../services/api';
+import { useProducts } from '../services/catalog';
 import ProductCard from '../components/ProductCard';
 import { LoadingGrid } from '../components/LoadingSpinner';
 import { ErrorMessage } from '../components/ErrorMessage';
@@ -75,30 +75,12 @@ const GlitterSparkle = ({ style = {}, delay = 0 }) => (
 );
 
 const Home = () => {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { data, isPending: loading, isError, isFetching, refetch: fetchProducts } = useProducts();
+  const products = data?.results ?? [];
+  const error = isError && 'Unable to refresh products. Please try again.';
   const [exploreHovered, setExploreHovered] = useState(false);
   const [aiHovered,      setAiHovered]      = useState(false);
   const [storyHovered,   setStoryHovered]   = useState(false);
-
-  const fetchProducts = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await productsAPI.getAll({ limit: 12 });
-      setProducts(response.data.results || response.data || []);
-    } catch (error) {
-      console.error('Failed to fetch products:', error);
-      setError('Failed to load products. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchProducts();
-  }, []);
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: '#FFFEF9' }}>
@@ -329,13 +311,16 @@ const Home = () => {
             </p>
           </div>
 
+          {isFetching && <p role="status" className="text-center mb-4 text-sm text-neutral-600">
+            {products.length ? 'Refreshing products?' : 'Loading the collection?'}
+          </p>}
           {loading ? (
             <LoadingGrid count={8} />
           ) : products.length > 0 ? (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
                 {products.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                  <ProductCard key={product.id} product={product} refreshing={isFetching || isError} />
                 ))}
               </div>
               <div className="text-center mt-12">
@@ -348,7 +333,7 @@ const Home = () => {
               </div>
             </>
           ) : (
-            !error && (
+            !error && !isFetching && (
               <div className="text-center py-12">
                 <Butterfly size="lg" className="mx-auto mb-4 opacity-30" />
                 <p style={{ color: '#CE9B9B', fontFamily: "'Quicksand', sans-serif" }}>No products available yet</p>

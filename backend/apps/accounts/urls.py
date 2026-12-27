@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from .google_login import GoogleLogin, GoogleChallenge
 from .views import (
     RegisterView,
     LoginView,
@@ -15,6 +16,8 @@ from .views import (
 
 urlpatterns = [
     # Authentication
+    path('google/nonce/', GoogleChallenge.as_view(), name='google-nonce'),
+    path('google/', GoogleLogin.as_view(), name='google-login'),
     path('register/', RegisterView.as_view(), name='register'),
     path('login/', LoginView.as_view(), name='login'),
     path('logout/', LogoutView.as_view(), name='logout'),

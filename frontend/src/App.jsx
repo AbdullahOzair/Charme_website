@@ -1,6 +1,8 @@
 /**
  * Main App Component with React Router
  */
+import { lazy, Suspense } from 'react';
+import { LoadingGrid } from './components/LoadingSpinner';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import useAuthStore from './stores/authStore';
 
@@ -10,22 +12,22 @@ import Footer from './components/layout/Footer';
 
 // Pages
 import Home from './pages/Home';
-import Shop from './pages/Shop';
-import ProductDetail from './pages/ProductDetail';
-import Cart from './pages/Cart';
-import Checkout from './pages/Checkout';
-import PaymentReturn from './pages/PaymentReturn';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import ForgotPassword from './pages/ForgotPassword';
-import About from './pages/About';
-import Contact from './pages/Contact';
-import Orders from './pages/Orders';
-import Configurator from './pages/Configurator';
-import SavedDesigns from './pages/SavedDesigns';
-import ProfilePage from './pages/ProfilePage';
-import WishlistPage from './pages/WishlistPage';
-import NotFoundPage from './pages/NotFoundPage';
+const Shop = lazy(() => import('./pages/Shop'));
+const ProductDetail = lazy(() => import('./pages/ProductDetail'));
+const Cart = lazy(() => import('./pages/Cart'));
+const Checkout = lazy(() => import('./pages/Checkout'));
+const PaymentReturn = lazy(() => import('./pages/PaymentReturn'));
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Orders = lazy(() => import('./pages/Orders'));
+const Configurator = lazy(() => import('./pages/Configurator'));
+const SavedDesigns = lazy(() => import('./pages/SavedDesigns'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const WishlistPage = lazy(() => import('./pages/WishlistPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -34,7 +36,7 @@ const ProtectedRoute = ({ children }) => {
   const location = useLocation();
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: { pathname: location.pathname } }} replace />;
+    return <Navigate to="/login" state={{ from: { pathname: location.pathname, search: location.search } }} replace />;
   }
 
   return children;
@@ -46,6 +48,7 @@ function App() {
       <Navbar />
 
       <main className="flex-grow">
+        <Suspense fallback={<div className="container-custom py-12"><LoadingGrid count={4} /></div>}>
         <Routes>
           {/* Public Routes */}
           <Route path="/" element={<Home />} />
@@ -101,6 +104,7 @@ function App() {
           {/* 404 */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </Suspense>
       </main>
 
       <Footer />

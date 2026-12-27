@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, lazy, Suspense } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { paymentService } from '../services/api';
 import { paymentLabel, paymentMessage, redirectToSafepay } from '../services/safepay';
 
+const RaastPayment = lazy(() => import('../components/RaastPayment'));
 const delays = [2000, 4000, 8000, 12000, 15000];
 
 export default function PaymentReturn() {
@@ -27,6 +28,15 @@ export default function PaymentReturn() {
         const { data } = await paymentService.safepayStatus(orderNumber, controller.signal);
         if (controller.signal.aborted) return;
         setOrder(data);
+        if (data.payment_method === 'raast') {
+          setChecking(false);
+          const rail = data.raast;
+          if (rail && ['INITIATED', 'RECEIVED', 'AUTHORIZED', 'UNSPECIFIED'].includes(rail.status)
+              && rail.expires_at * 1000 > Date.now()) {
+            timer = setTimeout(check, delays[Math.min(index++, delays.length - 1)]);
+          }
+          return;
+        }
         if (!cancelled && ['pending', 'processing'].includes(data.payment_status) &&
             !data.requires_review && index < delays.length) {
           timer = setTimeout(check, delays[index++]);
@@ -74,7 +84,12 @@ export default function PaymentReturn() {
           <button type="button" disabled={retrying} className="btn-outline w-full"
             onClick={() => setRefreshKey((key) => key + 1)}>Check payment status</button>
         )}
-        {order?.can_retry && !checking && (
+        {order?.payment_method === 'raast' && !checking && !paid && (
+          <Suspense fallback={<p role="status">Loading Raast...</p>}>
+            <RaastPayment order={order} refresh={() => setRefreshKey(key => key + 1)} />
+          </Suspense>
+        )}
+        {order?.payment_method !== 'raast' && order?.can_retry && !checking && (
           <button type="button" disabled={retrying} className="btn-primary w-full" onClick={retry}>
             {retrying ? 'Opening Safepay…' : 'Retry payment'}
           </button>

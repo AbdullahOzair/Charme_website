@@ -29,8 +29,8 @@ const ButterflyAccent = ({ className = "" }) => (
   </svg>
 );
 
-const ProductCard = ({ product }) => {
-  const { addItem } = useCartStore();
+const ProductCard = ({ product, refreshing = false }) => {
+  const addItem = useCartStore(state => state.addItem);
   const toggleWishlist = useWishlistStore((state) => state.toggleItem);
   const isLiked = useWishlistStore((state) =>
     state.items.some((item) => item.id === product.id)
@@ -172,7 +172,7 @@ const ProductCard = ({ product }) => {
             ) : (
               <>
                 <ShoppingBag className="w-4 h-4" strokeWidth={2} />
-                {!product.in_stock ? 'SOLD OUT' : 'ADD TO BAG'}
+                {!product.in_stock ? (refreshing ? 'CHECKING STOCK' : 'SOLD OUT') : 'ADD TO BAG'}
               </>
             )}
           </button>
