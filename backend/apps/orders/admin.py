@@ -11,6 +11,7 @@ from django.urls import path
 
 from .inspection import inspection
 from .media import media_response
+from .legacy import legacy_preview
 from .models import Cart, CartItem, Order, OrderItem
 
 
@@ -61,13 +62,22 @@ class OrderAdmin(admin.ModelAdmin):
     inlines = [OrderItemInline]
 
     def get_urls(self):
-        return [path('item/<int:pk>/media/<int:index>.<str:extension>',
+        return [path('item/<int:pk>/saved-preview/', self.admin_site.admin_view(self.saved_preview),
+                     name='orders_legacy_preview'),
+                path('item/<int:pk>/media/<int:index>.<str:extension>',
                      self.admin_site.admin_view(self.item_media), name='orders_order_media')] + super().get_urls()
 
-    def item_media(self, request, pk, index, extension):
+    def permitted_item(self, request, pk):
         item = get_object_or_404(OrderItem.objects.select_related('order'), pk=pk)
         if not self.has_view_or_change_permission(request, item.order):
             raise PermissionDenied
+        return item
+
+    def saved_preview(self, request, pk):
+        return legacy_preview(self.permitted_item(request, pk))
+
+    def item_media(self, request, pk, index, extension):
+        item = self.permitted_item(request, pk)
         files = inspection(item)['files']
         if index >= len(files) or not files[index].endswith('.' + extension):
             raise Http404

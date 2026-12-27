@@ -1,5 +1,17 @@
 # Bracelet orders and read-only inspection
 
+## Deployment correction
+
+The public storefront and charmewebsite.pages.dev served the same older Orders bundle (Orders-CkjOa31W.js). The live Render host served Django's admin CSS, while /static/orders/inspection.js, /static/orders/inspection.css and /static/orders/viewer/viewer.js returned 404. The public GitHub main branch was at 8c9810bd. The bracelet implementation (59426ca2) and redirect correction (2f8c6aea) were on feature/safepay-sandbox. Check the actual deployment commits in both dashboards. A successful Workers build does not update the Pages deployment.
+
+The Render native Python service can retain the backend root directory. Set its build command to `bash build.sh` and confirm the environment provides Node and npm. This script selects config.settings.production, installs requirements, builds the admin module from ../frontend, verifies the three collected assets and applies migrations. Set DJANGO_SETTINGS_MODULE=config.settings.production on the service for the running application. Preserve the existing start command and production database URL. Do not use the default config.settings, which imports local SQLite settings. Verify durable private media storage before taking orders. With a repository-root build use `bash backend/build.sh` and ensure the start command runs in backend.
+
+Deploy the backend first. Verify that both order migrations are applied and that the three order static files return HTTP 200 on the Render host. Next publish the matching commit on Cloudflare Pages, project charmewebsite, with root frontend, build npm run build and output dist. The production API default is in frontend/.env.production. A dashboard VITE_API_URL takes precedence. Verify the public Orders bundle contains the Custom Design badge and the OrderItems bundle contains Customization details. The Pages site can use its built-in SPA routing without the removed catch-all redirects file.
+
+The existing order shown in the screenshot has 20 dark green crackle beads at Rs. 15 each. The recorded item subtotal is Rs. 300 and the order total is Rs. 440. Legacy rows now derive component totals from stored unit prices and quantities, and required counts from the stored inventory. Only a matching, unmodified, ordered design with an existing preview belonging to the buyer can supply a labeled saved preview. There is no exact 3D replay unless the order contains the original visual snapshot. No historical financial rows are changed.
+
+The correction passed 49 Django tests, a clean npm ci, both builds and an isolated production-settings check. Collectstatic and WhiteNoise served the admin assets and the two migrations applied against an in-memory SQLite database. Production activation requires an approved release. No production environment was modified.
+
 ## Findings
 
 The active storefront uses React, Vite, Zustand and the existing React Three Fiber and Drei scene. Django REST Framework serves carts and orders. Checkout uses Decimal arithmetic, a quote digest, a checkout key and an atomic inventory reservation. The configured production database is PostgreSQL. Production media uses Cloudinary when configured. Local development uses filesystem storage.
@@ -21,7 +33,7 @@ The local read-only SQLite check found three orders and no matching subtotal or 
 
 ## Verification
 
-Django checks, migration consistency, the storefront build and the separate admin build passed. All 48 tests passed using an isolated SQLite database, including 42 existing tests and six order tests. The new tests cover repeated sequences with equal counts, multiple designs, charms, multiple quantities, a mixed cart, price and asset changes, source deletion, cart replacement, pre-migration carts, permissions, failed uploads, replay, status parity and legacy orders. The paginated history used three queries for six orders. Existing payment tests simulate Safepay and Raast, including retries, webhooks, stock and COD.
+Django checks, migration consistency, the storefront build and the separate admin build passed. The initial implementation passed 48 tests using an isolated SQLite database, including 42 existing tests and six order tests. The new tests cover repeated sequences with equal counts, multiple designs, charms, multiple quantities, a mixed cart, price and asset changes, source deletion, cart replacement, pre-migration carts, permissions, failed uploads, replay, status parity and legacy orders. The paginated history used three queries for six orders. Existing payment tests simulate Safepay and Raast, including retries, webhooks, stock and COD.
 
 Chrome checks used synthetic order data and a local build. The viewer was requested once across four opens and zero times before the first click. Desktop and phone-width checks passed for rotation, zoom, Escape, unmounting and the WebGL-disabled fallback. External requests were blocked, so the existing studio HDR fallback used the built-in lights. The customer order page displayed the image and expandable breakdown. The real configurator captured a 512 x 512 WebP and submitted a 3,666-byte multipart payload for three beads.
 
@@ -69,6 +81,8 @@ For rollback retain the new columns and stored assets. Restore the previous fron
 Older orders that never captured an image or visual asset cannot be reconstructed reliably from the live catalog. Missing, oversized or externally referenced model files disable exact 3D inspection and leave the recorded sequence available. An uploaded image is validated and tied to its owner, but its visual correspondence to the submitted selections cannot be independently proven by the backend. Production Cloudinary delivery, live payments and the reported production discrepancy remain unverified.
 
 ## Changed files
+
+The deployment correction added `backend/build.sh`, `frontend/.env.production` and `backend/apps/orders/legacy.py` and updated the order admin, media, serializers, views, inspection, template, controller, tests and OrderItems component.
 
 - Root and settings - `.gitignore`, `backend/config/settings/base.py`
 - `backend/apps/customization/` - `models.py`, `serializers.py`, `views.py`, `urls.py`, `migrations/0002_customdesign_preview_key_customdesign_snapshot.py`

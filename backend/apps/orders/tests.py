@@ -195,6 +195,42 @@ class OrderSnapshotTests(TestCase):
         self.assertFalse(CartItem.objects.filter(pk=line.pk).exists())
         self.assertTrue(OrderItem.objects.get().customization['complete'])
 
+    def test_legacy_order_recovers_only_its_matching_saved_preview(self):
+        config = {'selectedBeads': [26] * 20, 'selectedCharms': [], 'charmRingColor': 'gold'}
+        design = CustomDesign.objects.create(user=self.user, name='Design 28/12/2026',
+                                             status=CustomDesign.STATUS_ORDERED, config_json=config,
+                                             preview_image=picture())
+        order = Order.objects.create(user=self.user, subtotal=300, shipping_cost=140, total=440)
+        item = OrderItem.objects.create(
+            order=order, product_name=design.name, product_price=300, inventory={'bead:26': 20},
+            customization={'design_id': design.pk, 'config': config, 'components': [
+                {'kind': 'bead', 'id': 26, 'name': 'dark green crackle', 'price': '15.00', 'quantity': 20},
+            ]},
+        )
+        with self.assertNumQueries(4):
+            history = self.client.get('/api/v1/orders/').data['results'][0]
+        line = history['items'][0]
+        self.assertEqual(history['total'], '440.00')
+        self.assertEqual(line['customization']['components'][0]['subtotal'], '300.00')
+        self.assertTrue(line['customization']['saved_preview'])
+        admin = inspection(item)
+        self.assertEqual(admin['parts'][0]['required'], 20)
+        self.assertEqual(len(admin['sequence']), 20)
+        self.assertNotIn('viewer', admin)
+        url = '/api/v1' + line['product_image']
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('no-store', response['Cache-Control'])
+        response.close()
+        other = User.objects.create_user('another@example.test')
+        self.client.force_authenticate(other)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_authenticate(self.user)
+        CustomDesign.objects.filter(pk=design.pk).update(config_json={'selectedBeads': [1]})
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertIsNone(inspection(item)['image'])
+        self.assertEqual(OrderItem.objects.get().image_key, '')
+
     def test_legacy_fallback_and_query_count(self):
         for index in range(6):
             order = Order.objects.create(user=self.user, subtotal=50, total=50)

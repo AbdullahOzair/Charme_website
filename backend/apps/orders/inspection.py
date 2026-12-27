@@ -4,6 +4,7 @@ from math import floor, tau
 from django.urls import reverse
 
 from .snapshots import VERSION
+from .legacy import historical_parts, original_design
 
 
 def inspection(item):
@@ -11,10 +12,7 @@ def inspection(item):
     config = data.get('config', data)
     if not isinstance(config, dict):
         config = {}
-    parts = data.get('components')
-    if not isinstance(parts, list):
-        parts = []
-    parts = [part for part in parts if isinstance(part, dict)]
+    parts = historical_parts(item)
     result = {
         'item': item, 'custom': bool(data), 'design_id': data.get('design_id'),
         'length': config.get('braceletLength'), 'ring': config.get('charmRingColor'),
@@ -29,6 +27,9 @@ def inspection(item):
         return reverse('admin:orders_order_media', args=[item.pk, result['files'].index(key), key.rsplit('.', 1)[-1]])
 
     result['image'] = url(item.image_key)
+    if not result['image'] and original_design(item):
+        result['image'] = reverse('admin:orders_legacy_preview', args=[item.pk])
+        result['saved_preview'] = True
     if not data:
         return result
     assets = {}

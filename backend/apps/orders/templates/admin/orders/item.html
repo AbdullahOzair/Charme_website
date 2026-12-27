@@ -2,6 +2,7 @@
 <section class="ordered-item">
   <header>
     {% if image %}<img src="{{ image }}" loading="lazy" width="112" height="112" alt="{{ item.product_name }} preview">
+      {% if saved_preview %}<span>Saved design preview</span>{% endif %}
     {% else %}<span>Preview unavailable</span>{% endif %}
     <div>
       <strong>{{ item.product_name }}</strong>

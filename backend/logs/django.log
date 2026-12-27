@@ -20560,3 +20560,375 @@ WARNING 2026-12-28 01:34:06,690 log 14744 11888 Bad Request: /api/v1/catalog/
 WARNING 2026-12-28 01:34:06,705 log 14744 11888 Unauthorized: /api/v1/orders/
 WARNING 2026-12-28 01:34:06,710 log 14744 11888 Unauthorized: /api/v1/auth/profile/
 WARNING 2026-12-28 01:34:06,711 log 14744 11888 Unauthorized: /api/v1/payments/safepay/capabilities/
+INFO 2026-12-28 01:51:44,416 autoreload 28400 26100 Watching for file changes with StatReloader
+INFO 2026-12-28 01:53:13,371 basehttp 28400 26096 "GET /api/v1/catalog/assets/ HTTP/1.1" 200 1760
+INFO 2026-12-28 01:53:39,693 basehttp 28400 26096 "GET /api/v1/catalog/ HTTP/1.1" 200 974
+INFO 2026-12-28 01:53:40,003 basehttp 28400 26096 "OPTIONS /api/v1/cart/ HTTP/1.1" 200 0
+INFO 2026-12-28 01:53:40,007 basehttp 28400 26096 "OPTIONS /api/v1/cart/ HTTP/1.1" 200 0
+WARNING 2026-12-28 01:53:40,032 log 28400 32224 Unauthorized: /api/v1/cart/
+WARNING 2026-12-28 01:53:40,032 basehttp 28400 32224 "GET /api/v1/cart/ HTTP/1.1" 401 274
+WARNING 2026-12-28 01:53:40,034 log 28400 32224 Unauthorized: /api/v1/cart/
+WARNING 2026-12-28 01:53:40,035 basehttp 28400 32224 "GET /api/v1/cart/ HTTP/1.1" 401 274
+INFO 2026-12-28 01:53:40,074 basehttp 28400 26096 "OPTIONS /api/v1/auth/token/refresh/ HTTP/1.1" 200 0
+INFO 2026-12-28 01:53:40,076 basehttp 28400 29024 "OPTIONS /api/v1/auth/token/refresh/ HTTP/1.1" 200 0
+INFO 2026-12-28 01:53:41,495 basehttp 28400 26096 "POST /api/v1/auth/token/refresh/ HTTP/1.1" 200 489
+ERROR 2026-12-28 01:53:41,507 exceptions 28400 32224 Unhandled exception: no such column: orders_cartitem.snapshot
+Traceback (most recent call last):
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 89, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\sqlite3\base.py", line 328, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+sqlite3.OperationalError: no such column: orders_cartitem.snapshot
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\rest_framework\views.py", line 512, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\views.py", line 101, in get
+    return Response(serializer.data)
+                    ^^^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\rest_framework\serializers.py", line 585, in data
+    ret = super().data
+          ^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\rest_framework\serializers.py", line 251, in data
+    self._data = self.to_representation(self.instance)
+                 ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\serializers.py", line 137, in to_representation
+    data = super().to_representation(instance)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\rest_framework\serializers.py", line 552, in to_representation
+    ret[field.field_name] = field.to_representation(attribute)
+                            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\rest_framework\fields.py", line 1929, in to_representation
+    return method(value)
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\serializers.py", line 123, in get_items
+    lines = price_lines(obj)
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\pricing.py", line 165, in price_lines
+    items = list(items)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\query.py", line 400, in __iter__
+    self._fetch_all()
+    ~~~~~~~~~~~~~~~^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\query.py", line 1886, in _fetch_all
+    self._result_cache = list(self._iterable_class(self))
+                         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\query.py", line 93, in __iter__
+    results = compiler.execute_sql(
+        chunked_fetch=self.chunked_fetch, chunk_size=self.chunk_size
+    )
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\sql\compiler.py", line 1562, in execute_sql
+    cursor.execute(sql, params)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 102, in execute
+    return super().execute(sql, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 67, in execute
+    return self._execute_with_wrappers(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        sql, params, many=False, executor=self._execute
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 80, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 84, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 89, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\sqlite3\base.py", line 328, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+django.db.utils.OperationalError: no such column: orders_cartitem.snapshot
+ERROR 2026-12-28 01:53:41,605 log 28400 32224 Internal Server Error: /api/v1/cart/
+ERROR 2026-12-28 01:53:41,605 basehttp 28400 32224 "GET /api/v1/cart/ HTTP/1.1" 500 119
+INFO 2026-12-28 01:53:41,689 basehttp 28400 29024 "POST /api/v1/auth/token/refresh/ HTTP/1.1" 200 489
+ERROR 2026-12-28 01:53:41,701 exceptions 28400 32224 Unhandled exception: no such column: orders_cartitem.snapshot
+Traceback (most recent call last):
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 89, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\sqlite3\base.py", line 328, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+sqlite3.OperationalError: no such column: orders_cartitem.snapshot
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\rest_framework\views.py", line 512, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\views.py", line 101, in get
+    return Response(serializer.data)
+                    ^^^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\rest_framework\serializers.py", line 585, in data
+    ret = super().data
+          ^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\rest_framework\serializers.py", line 251, in data
+    self._data = self.to_representation(self.instance)
+                 ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\serializers.py", line 137, in to_representation
+    data = super().to_representation(instance)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\rest_framework\serializers.py", line 552, in to_representation
+    ret[field.field_name] = field.to_representation(attribute)
+                            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\rest_framework\fields.py", line 1929, in to_representation
+    return method(value)
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\serializers.py", line 123, in get_items
+    lines = price_lines(obj)
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\pricing.py", line 165, in price_lines
+    items = list(items)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\query.py", line 400, in __iter__
+    self._fetch_all()
+    ~~~~~~~~~~~~~~~^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\query.py", line 1886, in _fetch_all
+    self._result_cache = list(self._iterable_class(self))
+                         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\query.py", line 93, in __iter__
+    results = compiler.execute_sql(
+        chunked_fetch=self.chunked_fetch, chunk_size=self.chunk_size
+    )
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\sql\compiler.py", line 1562, in execute_sql
+    cursor.execute(sql, params)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 102, in execute
+    return super().execute(sql, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 67, in execute
+    return self._execute_with_wrappers(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        sql, params, many=False, executor=self._execute
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 80, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 84, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 89, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\sqlite3\base.py", line 328, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+django.db.utils.OperationalError: no such column: orders_cartitem.snapshot
+ERROR 2026-12-28 01:53:41,704 log 28400 32224 Internal Server Error: /api/v1/cart/
+ERROR 2026-12-28 01:53:41,705 basehttp 28400 32224 "GET /api/v1/cart/ HTTP/1.1" 500 119
+INFO 2026-12-28 01:53:44,062 basehttp 28400 29024 "GET /api/v1/catalog/assets/ HTTP/1.1" 200 1760
+INFO 2026-12-28 01:53:47,215 basehttp 28400 29024 "GET /media/beads/textures/2-removebg-preview.png HTTP/1.1" 200 19111
+INFO 2026-12-28 01:53:54,707 basehttp 28400 29024 "OPTIONS /api/v1/customization/save/ HTTP/1.1" 200 0
+ERROR 2026-12-28 01:53:54,886 exceptions 28400 32224 Unhandled exception: table customization_customdesign has no column named snapshot
+Traceback (most recent call last):
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 89, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\sqlite3\base.py", line 328, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+sqlite3.OperationalError: table customization_customdesign has no column named snapshot
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\rest_framework\views.py", line 512, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\customization\views.py", line 70, in post
+    design = serializer.save(user=request.user, status=CustomDesign.STATUS_SAVED)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\rest_framework\serializers.py", line 210, in save
+    self.instance = self.create(validated_data)
+                    ~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\rest_framework\serializers.py", line 1011, in create
+    instance = ModelClass._default_manager.create(**validated_data)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\query.py", line 660, in create
+    obj.save(force_insert=True, using=self.db)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\base.py", line 814, in save
+    self.save_base(
+    ~~~~~~~~~~~~~~^
+        using=using,
+        ^^^^^^^^^^^^
+    ...<2 lines>...
+        update_fields=update_fields,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\base.py", line 877, in save_base
+    updated = self._save_table(
+        raw,
+    ...<4 lines>...
+        update_fields,
+    )
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\base.py", line 1020, in _save_table
+    results = self._do_insert(
+        cls._base_manager, using, fields, returning_fields, raw
+    )
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\base.py", line 1061, in _do_insert
+    return manager._insert(
+           ~~~~~~~~~~~~~~~^
+        [self],
+        ^^^^^^^
+    ...<3 lines>...
+        raw=raw,
+        ^^^^^^^^
+    )
+    ^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\query.py", line 1810, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\models\sql\compiler.py", line 1822, in execute_sql
+    cursor.execute(sql, params)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 102, in execute
+    return super().execute(sql, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 67, in execute
+    return self._execute_with_wrappers(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        sql, params, many=False, executor=self._execute
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 80, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 84, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\utils.py", line 89, in _execute
+    return self.cursor.execute(sql, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\db\backends\sqlite3\base.py", line 328, in execute
+    return super().execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+django.db.utils.OperationalError: table customization_customdesign has no column named snapshot
+ERROR 2026-12-28 01:53:54,914 log 28400 32224 Internal Server Error: /api/v1/customization/save/
+ERROR 2026-12-28 01:53:54,914 basehttp 28400 32224 "POST /api/v1/customization/save/ HTTP/1.1" 500 119
+WARNING 2026-12-28 01:57:10,137 log 30896 23624 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:10,142 log 30896 23624 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:10,147 log 30896 23624 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:10,705 log 30896 23624 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:11,324 log 30896 23624 Bad Request: /api/v1/auth/register/
+WARNING 2026-12-28 01:57:11,329 log 30896 23624 Conflict: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:11,336 log 30896 23624 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:11,339 log 30896 23624 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:11,344 log 30896 23624 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:11,345 log 30896 23624 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:11,347 log 30896 23624 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:11,349 log 30896 23624 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:11,350 log 30896 23624 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:11,352 log 30896 23624 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:11,354 log 30896 23624 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:11,356 log 30896 23624 Bad Request: /api/v1/auth/google/
+ERROR 2026-12-28 01:57:11,359 log 30896 23624 Service Unavailable: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:12,324 log 30896 23624 Conflict: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:14,267 log 30896 23624 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:16,593 log 30896 23624 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:16,626 log 30896 23624 Bad Request: /api/v1/auth/google/
+WARNING 2026-12-28 01:57:16,632 log 30896 23624 Forbidden: /api/v1/auth/google/nonce/
+WARNING 2026-12-28 01:57:16,635 log 30896 23624 Forbidden: /api/v1/auth/google/
+ERROR 2026-12-28 01:57:16,637 log 30896 23624 Service Unavailable: /api/v1/auth/google/nonce/
+WARNING 2026-12-28 01:57:16,709 log 30896 23624 Unauthorized: /api/v1/auth/token/refresh/
+WARNING 2026-12-28 01:57:19,851 log 30896 23624 Forbidden (Permission denied): /admin/orders/order/item/1/media/0.webp
+Traceback (most recent call last):
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\utils\decorators.py", line 134, in _wrapper_view
+    response = view_func(request, *args, **kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\views\decorators\cache.py", line 62, in _wrapper_view_func
+    response = view_func(request, *args, **kwargs)
+  File "C:\Users\abdul\AppData\Local\Programs\Python\Python313\Lib\site-packages\django\contrib\admin\sites.py", line 242, in inner
+    return view(request, *args, **kwargs)
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\admin.py", line 80, in item_media
+    item = self.permitted_item(request, pk)
+  File "D:\Websites\Flaircharmz\Charme_website\backend\apps\orders\admin.py", line 73, in permitted_item
+    raise PermissionDenied
+django.core.exceptions.PermissionDenied
+WARNING 2026-12-28 01:57:19,934 log 30896 23624 Not Found: /admin/orders/order/item/1/media/99.webp
+WARNING 2026-12-28 01:57:20,576 log 30896 23624 Not Found: /api/v1/orders/images/1/
+WARNING 2026-12-28 01:57:20,585 log 30896 23624 Not Found: /api/v1/orders/images/1/
+WARNING 2026-12-28 01:57:21,121 log 30896 23624 Not Found: /api/v1/orders/images/1/
+WARNING 2026-12-28 01:57:21,125 log 30896 23624 Not Found: /api/v1/orders/CHR-20261227-4KJID9/
+WARNING 2026-12-28 01:57:21,127 log 30896 23624 Not Found: /api/v1/customization/previews/1/
+WARNING 2026-12-28 01:57:21,315 log 30896 23624 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:57:21,424 log 30896 23624 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:57:21,582 log 30896 23624 Not Found: /api/v1/customization/previews/1/
+WARNING 2026-12-28 01:57:21,591 log 30896 23624 Not Found: /api/v1/cart/custom/
+WARNING 2026-12-28 01:57:21,632 log 30896 23624 Bad Request: /api/v1/customization/designs/1/
+WARNING 2026-12-28 01:57:21,704 log 30896 23624 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:57:21,735 log 30896 23624 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:57:21,746 log 30896 23624 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:57:21,751 log 30896 23624 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:57:21,756 log 30896 23624 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:57:21,761 log 30896 23624 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:57:21,765 log 30896 23624 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:57:21,789 log 30896 23624 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:57:21,828 log 30896 23624 Conflict: /api/v1/orders/
+WARNING 2026-12-28 01:57:21,851 log 30896 23624 Conflict: /api/v1/orders/
+WARNING 2026-12-28 01:57:21,870 log 30896 23624 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:57:21,991 log 30896 23624 Conflict: /api/v1/orders/
+WARNING 2026-12-28 01:57:22,042 log 30896 23624 Bad Request: /api/v1/cart/apply-coupon/
+WARNING 2026-12-28 01:57:22,060 log 30896 23624 Bad Request: /api/v1/cart/summary/
+WARNING 2026-12-28 01:57:22,064 log 30896 23624 Bad Request: /api/v1/cart/
+WARNING 2026-12-28 01:57:22,081 log 30896 23624 Bad Request: /api/v1/cart/summary/
+WARNING 2026-12-28 01:57:22,277 log 30896 23624 Bad Request: /api/v1/cart/items/2/
+WARNING 2026-12-28 01:57:22,468 log 30896 23624 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:57:22,472 log 30896 23624 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:57:22,475 log 30896 23624 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:57:22,480 log 30896 23624 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:57:22,484 log 30896 23624 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:57:22,487 log 30896 23624 Bad Request: /api/v1/customization/save/
+WARNING 2026-12-28 01:57:22,509 log 30896 23624 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:57:22,519 log 30896 23624 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:57:22,529 log 30896 23624 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:57:22,539 log 30896 23624 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:57:22,548 log 30896 23624 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:57:22,581 log 30896 23624 Not Found: /api/v1/payments/safepay/CHR-20261227-CCEQ9S/checkout/
+WARNING 2026-12-28 01:57:22,587 log 30896 23624 Not Found: /api/v1/payments/safepay/CHR-20261227-CCEQ9S/status/
+WARNING 2026-12-28 01:57:22,591 log 30896 23624 Not Found: /api/v1/payments/verify/1/
+WARNING 2026-12-28 01:57:22,594 log 30896 23624 Gone: /api/v1/payments/jazzcash/callback/
+WARNING 2026-12-28 01:57:22,598 log 30896 23624 Gone: /api/v1/payments/easypaisa/callback/
+WARNING 2026-12-28 01:57:22,626 log 30896 23624 Bad Request: /api/v1/orders/
+WARNING 2026-12-28 01:57:22,647 log 30896 23624 Bad Request: /api/v1/orders/
+ERROR 2026-12-28 01:57:22,755 log 30896 23624 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-JQ2YRO/checkout/
+ERROR 2026-12-28 01:57:22,780 log 30896 23624 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-JQ2YRO/checkout/
+ERROR 2026-12-28 01:57:22,823 log 30896 23624 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-JQ2YRO/checkout/
+ERROR 2026-12-28 01:57:22,862 log 30896 23624 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-JQ2YRO/checkout/
+WARNING 2026-12-28 01:57:22,940 log 30896 23624 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:57:22,954 log 30896 23624 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:57:22,970 log 30896 23624 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:57:22,980 log 30896 23624 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:57:22,992 log 30896 23624 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:57:23,008 log 30896 23624 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:57:23,020 log 30896 23624 Bad Request: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:57:23,032 log 30896 23624 Not Found: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:57:23,034 log 30896 23624 Bad Request: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 01:57:23,386 log 30896 23624 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-G43YEQ/checkout/
+WARNING 2026-12-28 01:57:23,760 log 30896 23624 Conflict: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:57:23,773 log 30896 23624 Conflict: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 01:57:23,866 log 30896 23624 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-ZYCSSZ/checkout/
+WARNING 2026-12-28 01:57:23,979 log 30896 23624 Bad Request: /api/v1/payments/safepay/CHR-20261227-ZL7YZJ/checkout/
+ERROR 2026-12-28 01:57:24,407 log 30896 23624 Service Unavailable: /api/v1/payments/safepay/webhook/
+WARNING 2026-12-28 01:57:24,487 log 30896 23624 Conflict: /api/v1/payments/safepay/webhook/
+ERROR 2026-12-28 01:57:24,915 log 30896 23624 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-RD0LJ8/checkout/
+ERROR 2026-12-28 01:57:25,012 log 30896 23624 Service Unavailable: /api/v1/payments/safepay/CHR-20261227-ATIXQN/checkout/
+WARNING 2026-12-28 01:57:25,058 log 30896 23624 Not Found: /api/v1/catalog/products/hidden/
+WARNING 2026-12-28 01:57:25,061 log 30896 23624 Bad Request: /api/v1/catalog/
+WARNING 2026-12-28 01:57:25,113 log 30896 23624 Unauthorized: /api/v1/orders/
+WARNING 2026-12-28 01:57:25,127 log 30896 23624 Unauthorized: /api/v1/auth/profile/
+WARNING 2026-12-28 01:57:25,129 log 30896 23624 Unauthorized: /api/v1/payments/safepay/capabilities/

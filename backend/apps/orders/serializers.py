@@ -7,6 +7,8 @@ from .models import Cart, CartItem, Order, OrderItem
 from apps.products.models import Product
 from apps.payments.models import Payment
 from .pricing import price_lines
+from .legacy import historical_parts, legacy_id, original_design
+from apps.customization.models import CustomDesign
 
 
 # =============================================================================
@@ -181,8 +183,15 @@ class OrderItemSerializer(serializers.ModelSerializer):
         model = OrderItem
         fields = ['id', 'product_name', 'product_price', 'quantity', 'subtotal', 'product_image', 'customization']
 
+    def has_saved_preview(self, obj):
+        if not hasattr(obj, '_saved_preview'):
+            obj._saved_preview = bool(original_design(obj, self.context.get('legacy_designs')))
+        return obj._saved_preview
+
     def get_product_image(self, obj):
-        return f'/orders/images/{obj.pk}/' if obj.image_key else None
+        if obj.image_key or self.has_saved_preview(obj):
+            return f'/orders/images/{obj.pk}/'
+        return None
 
     @staticmethod
     def public_component(part):
@@ -198,12 +207,12 @@ class OrderItemSerializer(serializers.ModelSerializer):
         config = data.get('config')
         if not isinstance(config, dict):
             config = data
-        parts = data.get('components')
-        if not isinstance(parts, list):
-            parts = []
+        parts = historical_parts(obj)
         beads = config.get('selectedBeads', config.get('bead_ids'))
         charms = config.get('selectedCharms', [])
         return {
+            'legacy': 'version' not in data,
+            'saved_preview': self.has_saved_preview(obj),
             'bead_count': len(beads) if isinstance(beads, list) else None,
             'length': config.get('braceletLength'),
             'ring_color': config.get('charmRingColor'),
@@ -214,6 +223,18 @@ class OrderItemSerializer(serializers.ModelSerializer):
                 for part in parts if isinstance(part, dict) and part.get('name')
             ],
         }
+
+
+class OrderListSerializer(serializers.ListSerializer):
+    def to_representation(self, data):
+        orders = list(data)
+        ids = {legacy_id(item) for order in orders for item in order.items.all()}
+        ids.discard(None)
+        if ids:
+            self.context['legacy_designs'] = CustomDesign.objects.filter(
+                user_id__in={order.user_id for order in orders}, status=CustomDesign.STATUS_ORDERED
+            ).in_bulk(ids)
+        return super().to_representation(orders)
 
 
 class OrderSerializer(serializers.ModelSerializer):
@@ -227,6 +248,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
+        list_serializer_class = OrderListSerializer
         fields = [
             'id', 'order_number', 'status', 'status_display',
             'payment_method', 'payment_status', 'can_retry', 'requires_review',
