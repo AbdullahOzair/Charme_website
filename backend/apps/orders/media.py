@@ -44,6 +44,20 @@ def preview(upload):
         return ''
     if upload.size > MAX_IMAGE:
         raise ValidationError('The preview must be smaller than 2 MB.')
+    output, extension = encode_preview(upload)
+    try:
+        return store(output.getvalue(), extension)
+    except Exception as exc:
+        raise ValidationError('Preview storage is unavailable. Please retry saving your design.') from exc
+
+
+def preview_bytes(data):
+    output, extension = encode_preview(BytesIO(data))
+    output.seek(0)
+    return output, TYPES[extension]
+
+
+def encode_preview(upload):
     try:
         with Image.open(upload) as source:
             if source.format not in ('PNG', 'WEBP', 'JPEG') or max(source.size) > 4096:
@@ -68,10 +82,7 @@ def preview(upload):
         output = BytesIO()
         image.save(output, 'PNG', optimize=True)
         extension = 'png'
-    try:
-        return store(output.getvalue(), extension)
-    except Exception as exc:
-        raise ValidationError('Preview storage is unavailable. Please retry saving your design.') from exc
+    return output, extension
 
 
 def archive(field, *, model=False):

@@ -17,6 +17,9 @@ function Customization({ design }) {
       <summary className="cursor-pointer font-medium text-rose-800">Customization details</summary>
       <div className="mt-2 space-y-2">
         <p>
+          {design.legacy && <span className="block text-neutral-500">
+            {design.saved_preview ? 'Saved design preview' : 'Original preview unavailable'}
+          </span>}
           {bead_count != null && <span>{bead_count} {bead_count === 1 ? 'bead' : 'beads'} per bracelet </span>}
           {length && <span>· {length} cm </span>}
           {charms.length > 0 && ring_color && <span>· {ring_color} charm rings</span>}

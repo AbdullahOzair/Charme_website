@@ -15,6 +15,7 @@ from .checkout import place_order, CheckoutConflict
 
 from .models import Cart, CartItem, Order, OrderItem
 from .media import archive, media_response
+from .legacy import legacy_preview
 from django.shortcuts import get_object_or_404
 from .serializers import (
     CartSerializer, AddToCartSerializer, UpdateCartItemSerializer,
@@ -287,8 +288,8 @@ class OrderImageView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
-        item = get_object_or_404(OrderItem, pk=pk, order__user=request.user)
-        return media_response(item.image_key)
+        item = get_object_or_404(OrderItem.objects.select_related('order'), pk=pk, order__user=request.user)
+        return media_response(item.image_key) if item.image_key else legacy_preview(item)
 
 
 class OrderListCreateView(generics.ListCreateAPIView):

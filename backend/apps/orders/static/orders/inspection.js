@@ -27,7 +27,7 @@ document.addEventListener('click', async event => {
   dialog.querySelector('[data-close]').onclick = () => dialog.close();
   canvas.hidden = false;
   fallback.hidden = true;
-  status.textContent = 'Loading 3D design?';
+  status.textContent = 'Loading 3D design...';
   dialog.showModal();
   try {
     const { mount } = await import(dialog.dataset.viewer);
