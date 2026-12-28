@@ -64,12 +64,13 @@ def _django(message, sender, recipient, reply_to, entry):
         raise ValueError('Notification rejected')
 
 
-def _within_budget(customer):
-    """Reserve part of the free allowance for owner messages. Resend enforces account-wide limits."""
+def _within_budget(kind):
+    """Reserve capacity for both order messages and owner alerts before optional updates."""
     now = timezone.now().astimezone(datetime_timezone.utc)
     day = now.replace(hour=0, minute=0, second=0, microsecond=0)
     counted = EmailNotification.objects.exclude(status=EmailNotification.Status.FAILED)
-    daily, monthly = (80, 2400) if customer else (100, 3000)
+    optional = is_customer_email(kind) and kind != 'customer_order_confirmation'
+    daily, monthly = (80, 2400) if optional else (100, 3000)
     return (counted.filter(created_at__gte=day).count() <= daily and
             counted.filter(created_at__gte=day.replace(day=1)).count() <= monthly)
 
@@ -87,7 +88,7 @@ def send_notification(*, provider, sender, recipient, kind, reference, render, r
         if reply_to:
             validate_email(reply_to)
         if provider == 'resend':
-            if not _within_budget(is_customer_email(kind)):
+            if not _within_budget(kind):
                 entry.error_code = 'quota_reserved'
                 raise ValueError('Reserved email allowance')
             entry.provider_id = _resend(render(), sender, recipient, reply_to, entry)

@@ -21,6 +21,7 @@ from rest_framework.test import APIClient
 from apps.accounts.models import User
 from apps.accessories.models import Bead, Chain, Charm, CharmVariant
 from apps.cart.models import Coupon
+from apps.core.models import EmailNotification
 from apps.customization.models import CustomDesign
 from apps.orders.models import Cart, CartItem, Order
 from apps.products.models import Product
@@ -31,12 +32,43 @@ ROOT = '/api/v1/'
 WEBHOOK = ROOT + 'payments/safepay/webhook/'
 TEST_CONFIG = dict(
     ORDER_EMAIL_PROVIDER='smtp', ORDER_FROM_EMAIL='sender@example.test', ORDER_TO_EMAIL='owner@example.test',
+    CUSTOMER_ORDER_EMAIL_ENABLED=False, CUSTOMER_PAYMENT_EMAIL_ENABLED=False,
     EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
     SAFEPAY_ENVIRONMENT='sandbox', SAFEPAY_API_KEY='sec_sample',
     SAFEPAY_SECRET_KEY='test-only', SAFEPAY_WEBHOOK_SECRET='test-webhook',
     SAFEPAY_BASE_URL='https://sandbox.api.getsafepay.com', SAFEPAY_CURRENCY='PKR',
     FRONTEND_URL='https://shop.example.test', BACKEND_URL='https://api.example.test',
 )
+
+RESEND_CONFIG = dict(
+    ORDER_EMAIL_PROVIDER='resend', ORDER_FROM_EMAIL='notifications@mail.flaircharmz.com',
+    ORDER_TO_EMAIL='flaircharmz@gmail.com', RESEND_API_KEY='test-only',
+    CUSTOMER_ORDER_EMAIL_ENABLED=True, CUSTOMER_PAYMENT_EMAIL_ENABLED=True,
+)
+
+
+def assert_order_emails(test, post, order, payment_status):
+    test.assertEqual(post.call_count, 2)
+    owner, customer = post.call_args_list
+    for call in (owner, customer):
+        test.assertEqual(call.args[0], 'https://api.resend.com/emails')
+        payload = call.kwargs['json']
+        test.assertEqual(payload['from'], 'FlairCharmz <notifications@mail.flaircharmz.com>')
+        test.assertIn(order.order_number, payload['subject'])
+        test.assertIn(payment_status, payload['html'])
+        test.assertIn(payment_status, payload['text'])
+    test.assertEqual(owner.kwargs['json']['to'], ['flaircharmz@gmail.com'])
+    test.assertEqual(customer.kwargs['json']['to'], [order.customer_email])
+    test.assertEqual(customer.kwargs['json']['reply_to'], 'flaircharmz@gmail.com')
+    test.assertIn('https://shop.example.test/orders/' + order.order_number, customer.kwargs['json']['html'])
+    test.assertIn('View Order in Admin', owner.kwargs['json']['html'])
+    test.assertNotIn('View Order in Admin', customer.kwargs['json']['html'])
+    keys = [call.kwargs['headers']['Idempotency-Key'] for call in (owner, customer)]
+    test.assertEqual(keys, ['order-' + order.order_number, f'customer-order/{order.pk}'])
+    test.assertEqual(EmailNotification.objects.count(), 2)
+    for key, provider_id in zip(keys, ['owner-id', 'customer-id']):
+        notification = EmailNotification.objects.get(event_key=key)
+        test.assertEqual((notification.status, notification.provider_id), ('accepted', provider_id))
 
 
 def checkout_data(summary, method='cod'):
@@ -100,6 +132,46 @@ class CheckoutTests(TestCase):
         self.assertIn('1 x Bracelet', email.body)
         self.assertIn(data['shipping_address'], email.body)
         self.assertIn(data['shipping_address'], email.alternatives[0][0])
+
+    @override_settings(**RESEND_CONFIG)
+    @patch('apps.core.notifications.requests.post')
+    def test_cod_sends_owner_and_checkout_customer_once(self, post):
+        post.return_value.status_code = 200
+        post.return_value.json.side_effect = [{'id': 'owner-id'}, {'id': 'customer-id'}]
+        data = checkout_data(self.summary())
+        data['customer_email'] = 'checkout@example.test'
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.post('orders', data).status_code, 201)
+            self.assertEqual(self.post('orders', data).status_code, 200)
+            post.assert_not_called()
+        order = Order.objects.get()
+        self.assertNotEqual(order.user.email, order.customer_email)
+        assert_order_emails(self, post, order, 'Payment due')
+
+    @override_settings(**RESEND_CONFIG)
+    @patch('apps.core.notifications.requests.post')
+    def test_either_resend_failure_leaves_checkout_and_other_email_intact(self, post):
+        for failed in ('owner_new_order', 'customer_order_confirmation'):
+            with self.subTest(failed=failed):
+                post.reset_mock()
+                post.return_value.status_code = 200
+                post.return_value.json.return_value = {'id': 'accepted-id'}
+                failed_response = requests.Response()
+                failed_response.status_code = 403
+                sent = post.return_value
+                post.side_effect = [failed_response, sent] if failed == 'owner_new_order' else [sent, failed_response]
+                if self.cart.is_empty:
+                    CartItem.objects.create(cart=self.cart, product=self.product)
+                with self.captureOnCommitCallbacks(execute=True):
+                    result = self.post('orders', checkout_data(self.summary()))
+                self.assertEqual(result.status_code, 201)
+                self.assertEqual(post.call_count, 2)
+                self.assertFalse(self.cart.items.exists())
+                self.assertTrue(Order.objects.filter(pk=result.data['id']).exists())
+                keys = [call.kwargs['headers']['Idempotency-Key'] for call in post.call_args_list]
+                records = EmailNotification.objects.filter(event_key__in=keys)
+                self.assertEqual(records.get(kind=failed).status, 'failed')
+                self.assertEqual(records.exclude(kind=failed).get().provider_id, 'accepted-id')
 
     @override_settings(
         EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend', EMAIL_HOST='smtp.gmail.com',
@@ -453,6 +525,36 @@ class GatewayTests(TestCase):
         email, = mail.outbox
         self.assertIn('Raast - Payment verified', email.body)
         self.assertEqual(email.to, ['owner@example.test'])
+
+    @override_settings(**RESEND_CONFIG)
+    @patch('apps.core.notifications.requests.post')
+    @patch('apps.payments.safepay.request_data')
+    def test_verified_card_sends_two_emails_once(self, gateway, post):
+        self.attach()
+        post.return_value.status_code = 200
+        post.return_value.json.side_effect = [{'id': 'owner-id'}, {'id': 'customer-id'}]
+        gateway.return_value = {'tracker': dict(self.provider, state='TRACKER_ENDED')}
+        event = self.event()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.notify(event).status_code, 200)
+            self.assertEqual(self.notify(event).status_code, 200)
+        assert_order_emails(self, post, self.order, 'Payment verified')
+        self.assertIn('Safepay', post.call_args.kwargs['json']['html'])
+
+    @override_settings(**RESEND_CONFIG)
+    @patch('apps.core.notifications.requests.post')
+    def test_verified_raast_sends_two_emails_once(self, post):
+        self.payment.gateway_response = {'intent': 'RAAST'}
+        self.payment.save()
+        self.attach()
+        post.return_value.status_code = 200
+        post.return_value.json.side_effect = [{'id': 'owner-id'}, {'id': 'customer-id'}]
+        report = safepay.Report('TRACKER_ENDED')
+        with self.captureOnCommitCallbacks(execute=True):
+            settlement.record_report(self.attempt.pk, report)
+            settlement.record_report(self.attempt.pk, report)
+        assert_order_emails(self, post, self.order, 'Payment verified')
+        self.assertIn('Raast', post.call_args.kwargs['json']['html'])
 
     def test_bad_webhooks(self):
         self.attach()

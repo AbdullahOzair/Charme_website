@@ -186,17 +186,21 @@ class BrandedEmailTests(TestCase):
         self.assertNotIn('alert(1)', acknowledgment['html'])
         self.assertNotIn('alert(1)', acknowledgment['text'])
 
-    @override_settings(CUSTOMER_ORDER_EMAIL_ENABLED=True)
-    def test_customer_quota_reserved_for_owner(self):
+    @override_settings(CUSTOMER_ORDER_EMAIL_ENABLED=True, CUSTOMER_SHIPPED_EMAIL_ENABLED=True)
+    def test_quota_reserves_capacity_for_both_order_emails(self):
         EmailNotification.objects.bulk_create([
             EmailNotification(event_key=f'prior-{i}', kind='owner_new_order', status='accepted')
             for i in range(79)
         ])
         notify_owner(self.order.pk)
-        self.post.assert_called_once()
-        self.assertEqual(self.post.call_args.kwargs['json']['to'], ['flaircharmz@gmail.com'])
-        self.assertEqual(EmailNotification.objects.get(kind='customer_order_confirmation').error_code,
-                         'quota_reserved')
+        self.assertEqual(self.post.call_count, 2)
+        self.assertEqual(self.post.call_args_list[0].kwargs['json']['to'], ['flaircharmz@gmail.com'])
+        self.assertEqual(self.post.call_args_list[1].kwargs['json']['to'], [self.order.customer_email])
+        with self.captureOnCommitCallbacks(execute=True):
+            self.order.status = 'shipped'
+            self.order.save(update_fields=['status'])
+        self.assertEqual(self.post.call_count, 2)
+        self.assertEqual(EmailNotification.objects.get(kind='order_shipped').error_code, 'quota_reserved')
 
     def test_explicit_test_sends_one_fictional_email_to_owner(self):
         call_command('preview_emails', send_test=True)

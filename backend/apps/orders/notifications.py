@@ -1,4 +1,4 @@
-"""Owner and opt-in customer emails from immutable purchased items."""
+"""Order confirmations and optional customer updates from immutable purchased items."""
 import base64
 import logging
 from contextlib import closing
@@ -134,9 +134,12 @@ def render_order(order, kind, *, include_images=True, image_loader=_thumbnail):
 
 
 def _customer_email(order, kind, key):
+    recipient = order.customer_email
+    if not recipient and kind != 'customer_order_confirmation':
+        recipient = order.user.email
     send_notification(
         provider=settings.ORDER_EMAIL_PROVIDER, sender=settings.ORDER_FROM_EMAIL,
-        recipient=order.customer_email or order.user.email, reply_to=settings.ORDER_TO_EMAIL,
+        recipient=recipient, reply_to=settings.ORDER_TO_EMAIL,
         kind=kind, reference=key, render=lambda: render_order(
             order, kind, include_images=settings.ORDER_EMAIL_PROVIDER == 'resend',
         ),
@@ -153,17 +156,27 @@ def notify_owner(order_id):
         paid = payment.status == Payment.Status.SUCCEEDED
         if not paid and not (payment.method == Payment.Method.COD and payment.status == Payment.Status.PENDING):
             return
+    except Exception as exc:
+        logger.warning('Order notification unavailable (%s)', type(exc).__name__)
+        return
+
+    # Each message has its own durable claim. A failure in one must not skip the other.
+    try:
         send_notification(
             provider=settings.ORDER_EMAIL_PROVIDER, sender=settings.ORDER_FROM_EMAIL,
             recipient=settings.ORDER_TO_EMAIL, kind='owner_new_order', reference=f'order-{order.order_number}',
             render=lambda: render_order(order, 'owner_new_order', include_images=settings.ORDER_EMAIL_PROVIDER == 'resend'),
         )
+    except Exception as exc:
+        logger.warning('Owner order notification unavailable (%s)', type(exc).__name__)
+
+    try:
         if settings.CUSTOMER_ORDER_EMAIL_ENABLED:
             _customer_email(order, 'customer_order_confirmation', f'customer-order/{order.pk}')
         elif paid and settings.CUSTOMER_PAYMENT_EMAIL_ENABLED:
             _customer_email(order, 'payment_confirmation', f'payment-confirmation/{payment.pk}')
     except Exception as exc:
-        logger.warning('Order notification unavailable (%s)', type(exc).__name__)
+        logger.warning('Customer order notification unavailable (%s)', type(exc).__name__)
 
 
 def notify_fulfillment(order_id, status):

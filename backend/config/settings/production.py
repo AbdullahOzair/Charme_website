@@ -6,6 +6,9 @@ from .base import *
 
 DEBUG = False
 
+# Confirmed orders send a receipt unless the operator explicitly disables it.
+CUSTOMER_ORDER_EMAIL_ENABLED = os.getenv('CUSTOMER_ORDER_EMAIL_ENABLED', 'true').strip().lower() == 'true'
+
 # Security settings
 SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
