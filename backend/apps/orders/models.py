@@ -2,7 +2,7 @@
 Cart and Order models for Charmé e-commerce.
 """
 
-from django.db import models
+from django.db import models, transaction
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from decimal import Decimal
@@ -128,7 +128,19 @@ class Order(models.Model):
     def save(self, *args, **kwargs):
         if not self.order_number:
             self.order_number = self._generate_order_number()
-        super().save(*args, **kwargs)
+        enabled = (
+            self.status == self.Status.SHIPPED and settings.CUSTOMER_SHIPPED_EMAIL_ENABLED
+            or self.status == self.Status.DELIVERED and settings.CUSTOMER_DELIVERED_EMAIL_ENABLED
+        )
+        fields = kwargs.get('update_fields')
+        if not enabled or self._state.adding or (fields is not None and 'status' not in fields):
+            return super().save(*args, **kwargs)
+        from .notifications import notify_fulfillment
+        with transaction.atomic():
+            previous = Order.objects.select_for_update().values_list('status', flat=True).get(pk=self.pk)
+            super().save(*args, **kwargs)
+            if previous != self.status:
+                transaction.on_commit(lambda pk=self.pk, status=self.status: notify_fulfillment(pk, status))
 
     def _generate_order_number(self):
         import random

@@ -41,7 +41,7 @@ class ContactTests(APITestCase):
         email, = mail.outbox
         self.assertEqual(email.reply_to, [self.payload['email']])
         self.assertEqual(email.to, ['flaircharmz@gmail.com'])
-        self.assertEqual(email.from_email, 'sender@example.com')
+        self.assertEqual(email.from_email, 'FlairCharmz <sender@example.com>')
         self.assertIn('Shipping & Delivery', email.subject)
         self.assertIn(self.payload['message'], email.body)
         self.assertIn(str(inquiry.reference), email.body)
@@ -108,7 +108,7 @@ class ContactTests(APITestCase):
         self.assertEqual(self.client.get(self.url).status_code, 405)
         self.assertEqual(self.client.get(self.url + '1/').status_code, 404)
 
-    @patch('apps.core.notifications.EmailMessage.send', side_effect=OSError('Offline'))
+    @patch('apps.core.notifications.EmailMultiAlternatives.send', side_effect=OSError('Offline'))
     def test_delivery_failure_keeps_message(self, send):
         self.assertEqual(self.submit().status_code, 201)
         self.assertEqual(ContactMessage.objects.get().email_notification_status, 'failed')

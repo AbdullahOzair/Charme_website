@@ -81,7 +81,7 @@ class ContactMessage(models.Model):
 
     class Notification(models.TextChoices):
         PENDING = 'pending', 'Pending'
-        SENT = 'sent', 'Sent'
+        SENT = 'sent', 'Accepted by provider'
         FAILED = 'failed', 'Failed'
         LEGACY = 'legacy', 'Legacy record'
 
@@ -121,3 +121,26 @@ class ContactRateLimit(models.Model):
     key = models.CharField(max_length=64, primary_key=True)
     expires_at = models.DateTimeField(db_index=True)
     count = models.PositiveIntegerField(default=0)
+
+
+class EmailNotification(models.Model):
+    """One durable claim per event. Keep addresses, message bodies and images out of the ledger."""
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Pending'
+        ACCEPTED = 'accepted', 'Accepted by provider'
+        FAILED = 'failed', 'Failed'
+
+    event_key = models.CharField(max_length=120, unique=True)
+    kind = models.CharField(max_length=48)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING)
+    provider_id = models.CharField(max_length=128, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    error_code = models.CharField(max_length=64, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.event_key

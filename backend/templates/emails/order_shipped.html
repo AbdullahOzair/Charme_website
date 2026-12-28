@@ -1,0 +1,5 @@
+{% extends "emails/base.html" %}
+{% block content %}
+  {% include "emails/order_info.html" %}
+  <p style="color:#35282C;font:15px/1.6 Arial,sans-serif;">Delivery to {{ order.shipping_name }}, {{ order.shipping_city }}.</p>
+{% endblock %}

@@ -1,0 +1,32 @@
+FlairCharmz
+You've got a new order!
+Another little treasure has found its person.
+
+Order #PREVIEW-001
+28 December 2026, 5:51 PM PKT
+Order placed
+Cash on Delivery - Payment due
+
+
+Ordered Treasures
+1 x Pearl Ribbon Bracelet | Rs. 850.00 each | Rs. 850.00
+2 x Blush Butterfly | Rs. 720.00 each | Rs. 1,440.00
+Design #42 · 17.5 cm · 20 beads · Butterfly · Rose gold
+
+Delivery Details
+Amina Khan
+buyer@example.test
++92 300 0000000
+Sample House, Example Road
+Rawalpindi
+
+Subtotal: Rs. 2,290.00
+Discount: -Rs. 100.00
+Shipping: Rs. 200.00
+Total: Rs. 2,390.00
+Amount due: PKR 2,390.00
+
+View Order in Admin: https://charme-website.onrender.com/admin/orders/order/
+
+FlairCharmz - Internal business notification
+Copyright 2026 FlairCharmz

@@ -311,6 +311,13 @@ ORDER_EMAIL_PROVIDER = os.getenv('ORDER_EMAIL_PROVIDER', CONTACT_EMAIL_PROVIDER)
 ORDER_FROM_EMAIL = os.getenv('ORDER_FROM_EMAIL', CONTACT_FROM_EMAIL or EMAIL_HOST_USER).strip()
 ORDER_TO_EMAIL = os.getenv('ORDER_TO_EMAIL', CONTACT_TO_EMAIL).strip()
 
+# New customer messages require separate opt-in. These switches never affect owner alerts.
+CUSTOMER_ORDER_EMAIL_ENABLED = os.getenv('CUSTOMER_ORDER_EMAIL_ENABLED', '').lower() == 'true'
+CUSTOMER_PAYMENT_EMAIL_ENABLED = os.getenv('CUSTOMER_PAYMENT_EMAIL_ENABLED', '').lower() == 'true'
+CUSTOMER_SHIPPED_EMAIL_ENABLED = os.getenv('CUSTOMER_SHIPPED_EMAIL_ENABLED', '').lower() == 'true'
+CUSTOMER_DELIVERED_EMAIL_ENABLED = os.getenv('CUSTOMER_DELIVERED_EMAIL_ENABLED', '').lower() == 'true'
+CUSTOMER_CONTACT_EMAIL_ENABLED = os.getenv('CUSTOMER_CONTACT_EMAIL_ENABLED', '').lower() == 'true'
+
 # Caching
 CACHES = {
     'default': {

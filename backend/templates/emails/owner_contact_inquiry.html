@@ -1,0 +1,19 @@
+{% extends "emails/base.html" %}
+{% block content %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#EDD8D7" style="table-layout:fixed;">
+    <tr><td style="padding:18px 16px;color:#43232E;font:15px/1.65 Arial,Helvetica,sans-serif;overflow-wrap:anywhere;word-wrap:break-word;">
+      <strong>{{ category }}</strong><br>
+      Reference &middot; {{ inquiry.reference }}<br>
+      Submitted &middot; {{ submitted }}<br>
+      Customer &middot; {{ inquiry.name }}<br>
+      Email &middot; {{ inquiry.email }}<br>
+      {% if inquiry.phone %}Phone / WhatsApp &middot; {{ inquiry.phone }}<br>{% endif %}
+      {% if inquiry.order_number %}Order &middot; {{ inquiry.order_number }}<br>{% endif %}
+      {% if inquiry.subject %}Subject &middot; {{ inquiry.subject }}{% endif %}
+    </td></tr>
+  </table>
+  <h2 style="margin:24px 0 12px;font:normal 23px Georgia,serif;color:#43232E;">Customer Message</h2>
+  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#FCF6F0" style="border:1px solid #EDD8D7;table-layout:fixed;">
+    <tr><td style="padding:16px;color:#35282C;word-break:break-word;overflow-wrap:anywhere;font:16px/1.6 Arial,Helvetica,sans-serif;">{{ inquiry.message|linebreaksbr }}</td></tr>
+  </table>
+{% endblock %}
