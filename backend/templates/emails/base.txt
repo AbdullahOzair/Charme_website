@@ -1,0 +1,56 @@
+{% autoescape off %}FlairCharmz
+{{ heading }}
+{{ intro }}
+{% if order %}
+Order #{{ order.order_number }}
+{{ submitted }}
+{{ status }}
+{{ method }} - {{ payment_status }}
+{% if payment_date %}Paid on {{ payment_date }}
+{% endif %}{% if items %}
+{% if customer %}Dear {{ order.shipping_name }},
+{% if custom %}Imagined by you. Handcrafted with care.
+{% endif %}{% endif %}
+Ordered Treasures
+{% for row in items %}{{ row.item.quantity }} x {{ row.item.product_name }} | Rs. {{ row.item.product_price|floatformat:"2g" }} each | Rs. {{ row.item.subtotal|floatformat:"2g" }}
+{% if row.details %}{{ row.details }}
+{% endif %}{% endfor %}
+Delivery Details
+{{ order.shipping_name }}
+{% if not customer %}{{ order.customer_email|default:order.user.email }}
+{% endif %}{{ order.shipping_phone }}
+{{ order.shipping_address }}
+{{ order.shipping_city }}
+
+Subtotal: Rs. {{ order.subtotal|floatformat:"2g" }}
+{% if order.discount %}Discount: -Rs. {{ order.discount|floatformat:"2g" }}
+{% endif %}Shipping: Rs. {{ order.shipping_cost|floatformat:"2g" }}
+Total: Rs. {{ order.total|floatformat:"2g" }}
+{% endif %}{% if paid %}Amount paid{% else %}Amount due{% endif %}: {{ payment.currency }} {{ payment.amount|floatformat:"2g" }}
+{% if customer and items %}Handcrafted by us. Imagined by you.
+{% endif %}{% elif inquiry %}
+Reference: {{ inquiry.reference }}
+Inquiry Type: {{ category }}
+{% if not customer %}Submitted: {{ submitted }}
+Customer name: {{ inquiry.name }}
+Email: {{ inquiry.email }}
+{% if inquiry.phone %}Phone / WhatsApp: {{ inquiry.phone }}
+{% endif %}{% if inquiry.order_number %}Order Number: {{ inquiry.order_number }}
+{% endif %}{% if inquiry.subject %}Subject: {{ inquiry.subject }}
+{% endif %}
+Customer Message:
+{{ inquiry.message }}
+{% endif %}{% endif %}
+{% if cta_url %}{{ cta_label }}: {{ cta_url }}
+{% endif %}{% if reply_url %}Reply to Customer: {{ reply_url }}
+{% endif %}
+{% if customer %}Crafted with Love, Styled with Flair.
+flaircharmz@gmail.com
+WhatsApp +92 311 1170093 https://wa.me/923111170093
+{{ site }}/
+{{ site }}/contact
+https://www.instagram.com/flaircharmz/
+https://www.facebook.com/share/1AB6TCk3Bx/
+{% else %}FlairCharmz - Internal business notification
+{% endif %}Copyright {% now "Y" %} FlairCharmz
+{% endautoescape %}

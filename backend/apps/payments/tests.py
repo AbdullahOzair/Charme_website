@@ -93,12 +93,13 @@ class CheckoutTests(TestCase):
             self.assertFalse(mail.outbox)
         email, = mail.outbox
         self.assertEqual(email.to, ['owner@example.test'])
-        self.assertEqual(email.from_email, 'sender@example.test')
+        self.assertEqual(email.from_email, 'FlairCharmz <sender@example.test>')
         self.assertIn(first.data['order_number'], email.subject)
         self.assertIn('Payment due', email.body)
         self.assertIn('PKR 620.25', email.body)
         self.assertIn('1 x Bracelet', email.body)
-        self.assertNotIn(data['shipping_address'], email.body)
+        self.assertIn(data['shipping_address'], email.body)
+        self.assertIn(data['shipping_address'], email.alternatives[0][0])
 
     @override_settings(
         EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend', EMAIL_HOST='smtp.gmail.com',
@@ -115,7 +116,7 @@ class CheckoutTests(TestCase):
         smtp.return_value.sendmail.assert_called_once()
         self.assertEqual(smtp.return_value.sendmail.call_args.args[1], ['owner@example.test'])
 
-    @patch('apps.core.notifications.EmailMessage.send', side_effect=OSError('Offline'))
+    @patch('apps.core.notifications.EmailMultiAlternatives.send', side_effect=OSError('Offline'))
     def test_failed_notification_does_not_undo_checkout(self, send):
         with self.captureOnCommitCallbacks(execute=True):
             response = self.post('orders', checkout_data(self.summary()))

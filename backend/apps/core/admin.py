@@ -3,7 +3,25 @@ from urllib.parse import quote
 
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import ContactMessage, StoreSettings
+from .models import ContactMessage, EmailNotification, StoreSettings
+
+
+@admin.register(EmailNotification)
+class EmailNotificationAdmin(admin.ModelAdmin):
+    list_display = ('kind', 'event_key', 'status', 'attempts', 'created_at')
+    list_filter = ('kind', 'status')
+    search_fields = ('event_key', 'provider_id')
+    readonly_fields = ('kind', 'event_key', 'status', 'provider_id', 'attempts',
+                       'error_code', 'created_at', 'updated_at')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(StoreSettings)

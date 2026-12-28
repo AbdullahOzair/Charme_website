@@ -1,0 +1,33 @@
+<h2 style="margin:26px 0 8px;color:#43232E;font:normal 24px/1.3 Georgia,serif;">Ordered Treasures</h2>
+{% for row in items %}
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="table-layout:fixed;border-bottom:1px solid #EDD8D7;">
+  <tr>
+    {% if row.cid %}
+    <td width="82" valign="top" style="padding:14px 0;">
+      <img src="cid:{{ row.cid }}" alt="{{ row.item.product_name }}" width="72" height="72" style="display:block;width:72px;height:72px;color:#713B4B;font:12px Arial,sans-serif;">
+    </td>
+    {% endif %}
+    <td valign="top" style="padding:14px 0;color:#35282C;word-wrap:break-word;overflow-wrap:anywhere;font:15px/1.55 Arial,Helvetica,sans-serif;">
+      <strong style="color:#43232E;">{{ row.item.product_name }}</strong><br>
+      {% if row.details %}<span style="font-size:14px;color:#713B4B;">{{ row.details }}</span><br>{% endif %}
+      Qty {{ row.item.quantity }} &middot; Rs. {{ row.item.product_price|floatformat:"2g" }} each<br>
+      <strong>Rs. {{ row.item.subtotal|floatformat:"2g" }}</strong>
+    </td>
+  </tr>
+</table>
+{% endfor %}
+<h2 style="margin:26px 0 10px;color:#43232E;font:normal 24px/1.3 Georgia,serif;">Delivery Details</h2>
+<p style="margin:0 0 20px;font:15px/1.6 Arial,Helvetica,sans-serif;color:#35282C;">
+  <strong>{{ order.shipping_name }}</strong><br>
+  {% if not customer %}{{ order.customer_email|default:order.user.email }}<br>{% endif %}
+  {{ order.shipping_phone }}<br>
+  {{ order.shipping_address|linebreaksbr }}<br>{{ order.shipping_city }}
+</p>
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="font:15px/1.55 Arial,Helvetica,sans-serif;color:#35282C;">
+  <tr><td style="padding:4px 0;">Subtotal</td><td align="right">Rs. {{ order.subtotal|floatformat:"2g" }}</td></tr>
+  {% if order.discount %}<tr><td style="padding:4px 0;">Discount</td><td align="right">&minus;Rs. {{ order.discount|floatformat:"2g" }}</td></tr>{% endif %}
+  <tr><td style="padding:4px 0;">Shipping</td><td align="right">Rs. {{ order.shipping_cost|floatformat:"2g" }}</td></tr>
+  <tr><td style="padding:12px 0;border-top:1px solid #CBA77D;font-weight:bold;color:#713B4B;">Total</td>
+    <td align="right" style="border-top:1px solid #CBA77D;color:#713B4B;font-weight:bold;">Rs. {{ order.total|floatformat:"2g" }}</td></tr>
+  <tr><td>{% if paid %}Amount paid{% else %}Amount due{% endif %}</td><td align="right">Rs. {{ payment.amount|floatformat:"2g" }}</td></tr>
+</table>

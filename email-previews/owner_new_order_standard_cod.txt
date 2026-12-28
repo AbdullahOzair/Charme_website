@@ -1,0 +1,30 @@
+FlairCharmz
+You've got a new order!
+Another little treasure has found its person.
+
+Order #PREVIEW-001
+28 December 2026, 5:51 PM PKT
+Order placed
+Cash on Delivery - Payment due
+
+
+Ordered Treasures
+1 x Pearl Ribbon Bracelet | Rs. 850.00 each | Rs. 850.00
+
+Delivery Details
+Amina Khan
+buyer@example.test
++92 300 0000000
+Sample House, Example Road
+Rawalpindi
+
+Subtotal: Rs. 850.00
+Discount: -Rs. 100.00
+Shipping: Rs. 200.00
+Total: Rs. 950.00
+Amount due: PKR 950.00
+
+View Order in Admin: https://charme-website.onrender.com/admin/orders/order/
+
+FlairCharmz - Internal business notification
+Copyright 2026 FlairCharmz

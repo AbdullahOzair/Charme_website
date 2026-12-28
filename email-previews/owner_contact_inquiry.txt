@@ -1,0 +1,21 @@
+FlairCharmz
+A little note has arrived.
+Someone has reached out to FlairCharmz.
+
+Reference: ad424568-e45e-4fa0-84b8-813719bba8ae
+Inquiry Type: Custom Bracelet Design
+Submitted: 28 December 2026, 5:51 PM PKT
+Customer name: Amina Khan
+Email: buyer@example.test
+Phone / WhatsApp: 03000000000
+Subject: A gift for my sister
+
+Customer Message:
+Could you include a butterfly charm?
+I would love a soft pink and pearl design.
+
+View Inquiry in Admin: https://charme-website.onrender.com/admin/core/contactmessage/
+Reply to Customer: mailto:buyer@example.test
+
+FlairCharmz - Internal business notification
+Copyright 2026 FlairCharmz

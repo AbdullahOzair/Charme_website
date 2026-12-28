@@ -1,0 +1,16 @@
+{% extends "emails/base.html" %}
+{% block hero %}
+  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
+    <tr><td align="center" style="padding-bottom:22px;">
+      <img src="{{ site }}/image13.png" width="220" height="220" alt="A pink butterfly bracelet and a FlairCharmz thank-you card" style="display:block;max-width:100%;height:auto;color:#713B4B;">
+    </td></tr>
+  </table>
+{% endblock %}
+{% block heading %}Order placed<br><em style="color:#985D6B;">with love!</em>{% endblock %}
+{% block content %}
+  <p style="margin:0 0 16px;color:#713B4B;font:italic 18px/1.5 Georgia,serif;">Dear {{ order.shipping_name }},</p>
+  {% include "emails/order_info.html" %}
+  {% if custom %}<p style="font:italic 18px/1.5 Georgia,serif;color:#713B4B;">Imagined by you. Handcrafted with care.</p>{% endif %}
+  {% include "emails/order_items.html" %}
+  <p style="text-align:center;color:#713B4B;font:italic 18px/1.5 Georgia,serif;">Handcrafted by us. Imagined by you.</p>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "emails/base.html" %}
+{% block hero %}<p style="text-align:center;font:36px Georgia,serif;color:#28583C;margin:0 0 12px;">&#10003;</p>{% endblock %}
+{% block content %}
+  {% include "emails/order_info.html" %}
+  <p style="text-align:center;color:#28583C;font:bold 22px Georgia,serif;">Amount paid &middot; Rs. {{ payment.amount|floatformat:"2g" }}</p>
+  {% if payment_date %}<p style="text-align:center;color:#35282C;font:15px Arial,sans-serif;">Paid on {{ payment_date }}</p>{% endif %}
+{% endblock %}
