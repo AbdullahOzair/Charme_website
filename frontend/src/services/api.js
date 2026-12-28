@@ -3,7 +3,7 @@
  */
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
+const API_BASE_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8000/api/v1' : '/api/v1');
 
 // Read a token from localStorage, falling back to the Zustand auth-storage
 // so a rehydrated session (where standalone keys were cleared by a prior
@@ -78,6 +78,7 @@ const getGuestCartId = () => {
 // Request interceptor - Add auth token + guest cart id
 api.interceptors.request.use(
   (config) => {
+    if (config.url === '/contact/') return config;
     const token = getStoredToken('access_token');
     if (token && !isSignIn(config.url)) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -176,9 +177,10 @@ export const cartService = {
 // Orders
 export const orderService = {
   create: (data) => api.post('/orders/', data),
-  getAll: (page = 1) => api.get('/orders/', { params: { page } }),
+  getAll: (page = 1, filters = {}, signal) => api.get('/orders/', { params: { page, ...filters }, signal }),
   recoverCheckout: (key) => api.get(`/orders/checkout/${key}/`),
-  getById: (id) => api.get(`/orders/${id}/`),
+  getById: (number, signal) => api.get(`/orders/${encodeURIComponent(number)}/`, { signal }),
+  getDesign: (item, signal) => api.get(`/orders/items/${item}/design/`, { signal }),
   cancel: (id) => api.post(`/orders/${id}/cancel/`),
 };
 
@@ -211,7 +213,7 @@ export const paymentService = {
 
 // Contact
 export const contactService = {
-  sendMessage: (data) => api.post('/contact/', data),
+  sendMessage: (data) => api.post('/contact/', data, { withCredentials: false }),
 };
 
 export {

@@ -1,4 +1,4 @@
-"""Admin-only display data derived exclusively from the purchased item."""
+"""Read-only display data derived exclusively from the purchased item."""
 from math import floor, tau
 
 from django.urls import reverse
@@ -7,7 +7,7 @@ from .snapshots import VERSION
 from .legacy import historical_parts, original_design
 
 
-def inspection(item):
+def inspection(item, *, customer=False):
     data = item.customization if isinstance(item.customization, dict) else {}
     config = data.get('config', data)
     if not isinstance(config, dict):
@@ -24,10 +24,13 @@ def inspection(item):
             return None
         if key not in result['files']:
             result['files'].append(key)
-        return reverse('admin:orders_order_media', args=[item.pk, result['files'].index(key), key.rsplit('.', 1)[-1]])
+        index = result['files'].index(key)
+        if customer:
+            return f'/orders/items/{item.pk}/media/{index}/'
+        return reverse('admin:orders_order_media', args=[item.pk, index, key.rsplit('.', 1)[-1]])
 
     result['image'] = url(item.image_key)
-    if not result['image'] and original_design(item):
+    if not customer and not result['image'] and original_design(item):
         result['image'] = reverse('admin:orders_legacy_preview', args=[item.pk])
         result['saved_preview'] = True
     if not data:
@@ -89,6 +92,20 @@ def inspection(item):
             selected['before'] = (gap + 1) % len(beads) + 1
         result['charms'].append(selected)
     if complete and (result['sequence'] or result['charms'] or result.get('chain')):
+        if customer:
+            # Only send the fields consumed by the jewelry scene, never arbitrary snapshot keys.
+            visible = ('id', 'name', 'color', 'material', 'size_mm', 'shape', 'transparency',
+                       'bead_material_type', 'is_multi_shade', 'use_real_photo', 'shade_colors',
+                       'texture_style', 'thickness_mm', 'anchor_x', 'anchor_y', 'charm_type',
+                       'jump_ring_color', 'model_file', 'thumbnail', 'texture', 'image',
+                       'instanceId', 'angle', 'variantId', 'variantColor', 'variantHex')
+            def public_asset(asset):
+                return {key: asset[key] for key in visible if key in asset}
+
+            result['sequence'] = [public_asset(bead) for bead in result['sequence']]
+            result['charms'] = [public_asset(charm) for charm in result['charms']]
+            if result.get('chain'):
+                result['chain'] = public_asset(result['chain'])
         result['viewer'] = {
             'selectedBeads': result['sequence'], 'selectedChain': result.get('chain'),
             'selectedCharms': result['charms'], 'selectedColor': result.get('color'),

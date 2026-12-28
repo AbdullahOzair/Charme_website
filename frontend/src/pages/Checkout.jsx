@@ -3,6 +3,7 @@
  */
 import { useState, useEffect, useRef } from 'react';
 import OrderImage from '../components/OrderImage';
+import OrderConfirmation, { isConfirmed, orderPath } from '../components/OrderConfirmation';
 import { useNavigate, Link } from 'react-router-dom';
 import useCartStore from '../stores/cartStore';
 import useAuthStore from '../stores/authStore';
@@ -19,6 +20,7 @@ const Checkout = () => {
   const [loadError, setLoadError] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [savedOrder, setSavedOrder] = useState(null);
+  const [completed, setCompleted] = useState(null);
   const storageKey = 'checkout:' + user?.id;
   const [loading, setLoading] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('cod');
@@ -85,9 +87,16 @@ const Checkout = () => {
           try {
             const { data } = await orderService.recoverCheckout(key);
             if (!active) return;
+            if (!data?.id || !data.order_number) throw new Error('Missing order identifier');
             sessionStorage.removeItem(storageKey);
-            navigate(data.payment_method !== 'cod' ? '/payment/return/' + data.order_number : '/orders',
-              { replace: true });
+            fetchCart();
+            refreshCatalog();
+            if (data.payment_method === 'cod' && isConfirmed(data)) {
+              setCompleted(data);
+            } else {
+              navigate(data.payment_method === 'cod' ? orderPath(data.order_number) :
+                '/payment/return/' + data.order_number, { replace: true });
+            }
             return;
           } catch (error) {
             if (error.response?.status !== 404) throw error;
@@ -103,7 +112,7 @@ const Checkout = () => {
     };
     loadCart();
     return () => { active = false; };
-  }, [navigate, storageKey]);
+  }, [navigate, storageKey, fetchCart]);
 
   const updateCoupon = async (remove = false) => {
     if (!remove && !couponCode.trim()) {
@@ -122,6 +131,8 @@ const Checkout = () => {
       setCouponLoading(false);
     }
   };
+
+  if (completed) return <OrderConfirmation order={completed} />;
 
   if (!cartLoaded || isLoading) {
     return (
@@ -189,17 +200,21 @@ const Checkout = () => {
         coupon_code: appliedCoupon?.code || '',
       };
       try {
-        order = (await orderService.create(payload)).data;
+        const result = await orderService.create(payload);
+        if (!result.data?.id || !result.data.order_number) throw new Error('Missing order identifier');
+        order = result.data;
       } catch (error) {
         // The order may have committed before the response was lost.
         if (error.response && error.response.status < 500) throw error;
-        order = (await orderService.recoverCheckout(key)).data;
+        const { data } = await orderService.recoverCheckout(key);
+        if (!data?.id || !data.order_number) throw new Error('Missing order identifier');
+        order = data;
       }
       sessionStorage.removeItem(storageKey);
       refreshCatalog();
       if (order.payment_method === 'cod') {
-        toast.success('Order placed. Pay on delivery.');
-        navigate('/orders', { replace: true });
+        if (isConfirmed(order)) setCompleted(order);
+        else navigate(orderPath(order.order_number), { replace: true });
         fetchCart();
         return;
       }
@@ -208,11 +223,11 @@ const Checkout = () => {
         fetchCart();
         return;
       }
+      fetchCart();
       await redirectToSafepay(order.order_number);
     } catch (error) {
       if (order) {
         setSavedOrder(order);
-        fetchCart();
         setLoadError('We could not open Safepay. Your order is saved. Check its status to retry.');
       } else if (error.response?.data?.summary) {
         sessionStorage.removeItem(storageKey);
@@ -437,7 +452,7 @@ const Checkout = () => {
 
               {confirmation && <p role="alert" className="text-amber-800">{confirmation}</p>}
               <button type="submit" className="btn-primary w-full py-4 text-lg" disabled={loading || couponLoading}>
-                <span role="status">{loading ? 'Processing your order…' :
+                <span aria-live="polite">{loading ? 'Processing your order…' :
                   (paymentMethod === 'cod' ? 'Place Order' : 'Continue to Safepay') + ' · Rs. ' + pricing.total.toFixed(2)}</span>
               </button>
             </form>

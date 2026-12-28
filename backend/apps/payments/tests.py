@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import requests
+from django.core import mail
 from django.core.management import call_command
 from django.db import close_old_connections, connections
 from django.test import TestCase, TransactionTestCase, override_settings
@@ -29,6 +30,8 @@ from .models import Payment, PaymentAttempt, PaymentEvent
 ROOT = '/api/v1/'
 WEBHOOK = ROOT + 'payments/safepay/webhook/'
 TEST_CONFIG = dict(
+    ORDER_EMAIL_PROVIDER='smtp', ORDER_FROM_EMAIL='sender@example.test', ORDER_TO_EMAIL='owner@example.test',
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
     SAFEPAY_ENVIRONMENT='sandbox', SAFEPAY_API_KEY='sec_sample',
     SAFEPAY_SECRET_KEY='test-only', SAFEPAY_WEBHOOK_SECRET='test-webhook',
     SAFEPAY_BASE_URL='https://sandbox.api.getsafepay.com', SAFEPAY_CURRENCY='PKR',
@@ -80,6 +83,48 @@ class CheckoutTests(TestCase):
         self.payment = self.order.payment
         self.path = 'payments/safepay/' + self.order.order_number
         return response
+
+    def test_owner_receives_one_cod_alert_after_commit(self):
+        data = checkout_data(self.summary())
+        with self.captureOnCommitCallbacks(execute=True):
+            first = self.post('orders', data)
+            self.assertEqual(first.status_code, 201)
+            self.assertEqual(self.post('orders', data).status_code, 200)
+            self.assertFalse(mail.outbox)
+        email, = mail.outbox
+        self.assertEqual(email.to, ['owner@example.test'])
+        self.assertEqual(email.from_email, 'sender@example.test')
+        self.assertIn(first.data['order_number'], email.subject)
+        self.assertIn('Payment due', email.body)
+        self.assertIn('PKR 620.25', email.body)
+        self.assertIn('1 x Bracelet', email.body)
+        self.assertNotIn(data['shipping_address'], email.body)
+
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend', EMAIL_HOST='smtp.gmail.com',
+        EMAIL_PORT=587, EMAIL_USE_TLS=True, EMAIL_USE_SSL=False,
+        EMAIL_HOST_USER='sender@example.test', EMAIL_HOST_PASSWORD='test-only',
+    )
+    @patch('django.core.mail.backends.smtp.smtplib.SMTP')
+    def test_smtp_order_delivery_uses_tls_and_configured_recipient(self, smtp):
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.post('orders', checkout_data(self.summary())).status_code, 201)
+        smtp.assert_called_once_with('smtp.gmail.com', 587, timeout=8, local_hostname=smtp.call_args.kwargs['local_hostname'])
+        smtp.return_value.starttls.assert_called_once()
+        smtp.return_value.login.assert_called_once_with('sender@example.test', 'test-only')
+        smtp.return_value.sendmail.assert_called_once()
+        self.assertEqual(smtp.return_value.sendmail.call_args.args[1], ['owner@example.test'])
+
+    @patch('apps.core.notifications.EmailMessage.send', side_effect=OSError('Offline'))
+    def test_failed_notification_does_not_undo_checkout(self, send):
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.post('orders', checkout_data(self.summary()))
+        self.assertEqual(response.status_code, 201)
+        send.assert_called_once()
+        self.assertEqual(Order.objects.count(), 1)
+        self.assertFalse(self.cart.items.exists())
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 4)
 
     def test_cod_atomic_idempotent_and_due(self):
         data = checkout_data(self.summary('SHIP'))
@@ -396,6 +441,18 @@ class GatewayTests(TestCase):
         self.assertEqual(raast.current_rail(self.payment)['status'], 'EXPIRED')
         self.assertIsNone(raast.current_rail(self.payment)['qr'])
 
+    def test_verified_raast_alert_only_after_settlement(self):
+        self.payment.gateway_response = {'intent': 'RAAST'}
+        self.payment.save()
+        self.attach()
+        self.assertFalse(mail.outbox)
+        with self.captureOnCommitCallbacks(execute=True):
+            settlement.record_report(self.attempt.pk, safepay.Report('TRACKER_ENDED'))
+            settlement.record_report(self.attempt.pk, safepay.Report('TRACKER_ENDED'))
+        email, = mail.outbox
+        self.assertIn('Raast - Payment verified', email.body)
+        self.assertEqual(email.to, ['owner@example.test'])
+
     def test_bad_webhooks(self):
         self.attach()
         for sig in ['', '0' * 128]:
@@ -414,8 +471,12 @@ class GatewayTests(TestCase):
         self.attach()
         event = self.event()
         gateway.return_value = {'tracker': dict(self.provider, state='TRACKER_ENDED')}
-        self.assertEqual(self.notify(event).status_code, 200)
-        self.assertEqual(self.notify(event).status_code, 200)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.notify(event).status_code, 200)
+            self.assertEqual(self.notify(event).status_code, 200)
+        email, = mail.outbox
+        self.assertEqual(email.to, ['owner@example.test'])
+        self.assertIn('Safepay - Payment verified', email.body)
         self.assertEqual(gateway.call_count, 1)
         gateway.return_value = {'tracker': self.provider}
         self.assertEqual(self.notify(self.event('payment.failed', state='TRACKER_ENROLLED')).status_code, 200)
@@ -429,7 +490,9 @@ class GatewayTests(TestCase):
     def test_redirect_alone_cannot_pay(self, gateway):
         self.attach()
         gateway.return_value = {'tracker': self.provider}
-        result = self.client.get(self.url + 'status/?status=success&paid=true')
+        with self.captureOnCommitCallbacks(execute=True):
+            result = self.client.get(self.url + 'status/?status=success&paid=true')
+        self.assertFalse(mail.outbox)
         self.assertEqual(result.data['payment_status'], 'pending')
         self.assertEqual(self.notify(self.event()).status_code, 503)
         self.assertFalse(PaymentEvent.objects.exists())
@@ -492,6 +555,7 @@ class GatewayTests(TestCase):
         self.assertEqual((self.payment.status, self.order.status), ('review', 'pending'))
 
 
+@override_settings(**TEST_CONFIG)
 class ConcurrencyTests(TransactionTestCase):
     def test_simultaneous_checkout(self):
         from apps.orders.checkout import place_order

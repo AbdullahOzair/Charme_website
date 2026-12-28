@@ -165,7 +165,7 @@ const HomePage = () => {
         <div className="relative z-10 text-center px-6 max-w-4xl mx-auto">
           {/* Central Butterfly Signature */}
           <div className="flex justify-center mb-6">
-            <Butterfly size="lg" className="animate-butterfly" />
+            <img src="/icon3.png" alt="FlairCharmz" className="w-20 h-20 object-contain" />
           </div>
           
           <p 

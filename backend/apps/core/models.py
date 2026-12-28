@@ -1,5 +1,4 @@
 from django.db import models
-from django.utils import timezone
 from decimal import Decimal
 
 
@@ -63,13 +62,40 @@ class ContactMessage(models.Model):
     STATUS_CHOICES = [
         ('new', 'New'),
         ('read', 'Read'),
+        ('in_progress', 'In Progress'),
         ('replied', 'Replied'),
+        ('resolved', 'Resolved'),
+        ('spam', 'Spam'),
         ('archived', 'Archived'),
     ]
+
+    class InquiryType(models.TextChoices):
+        GENERAL = 'general', 'General Inquiry'
+        CUSTOM = 'custom', 'Custom Bracelet Design'
+        PRODUCT = 'product', 'Product Information'
+        ORDER = 'order', 'Order Status'
+        SHIPPING = 'shipping', 'Shipping & Delivery'
+        RETURNS = 'returns', 'Returns & Exchanges'
+        COLLABORATION = 'collaboration', 'Collaboration'
+        OTHER = 'other', 'Other'
+
+    class Notification(models.TextChoices):
+        PENDING = 'pending', 'Pending'
+        SENT = 'sent', 'Sent'
+        FAILED = 'failed', 'Failed'
+        LEGACY = 'legacy', 'Legacy record'
+
+    reference = models.UUIDField(unique=True, null=True, editable=False)
+    phone = models.CharField(max_length=32, blank=True)
+    order_number = models.CharField(max_length=100, blank=True)
+    inquiry_type = models.CharField(max_length=20, choices=InquiryType.choices, default=InquiryType.GENERAL)
+    email_notification_status = models.CharField(
+        max_length=12, choices=Notification.choices, default=Notification.LEGACY,
+    )
     
     name = models.CharField(max_length=255)
     email = models.EmailField()
-    subject = models.CharField(max_length=500)
+    subject = models.CharField(max_length=500, blank=True)
     message = models.TextField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='new')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -78,8 +104,9 @@ class ContactMessage(models.Model):
     
     class Meta:
         ordering = ['-created_at']
-        verbose_name = 'Contact Message'
-        verbose_name_plural = 'Contact Messages'
+        verbose_name = 'Customer Inquiry'
+        verbose_name_plural = 'Customer Inquiries'
+        indexes = [models.Index(fields=['email', 'created_at'], name='contact_email_created_idx')]
     
     def __str__(self):
         return f"{self.name} - {self.subject} ({self.get_status_display()})"
@@ -87,3 +114,10 @@ class ContactMessage(models.Model):
     @property
     def is_new(self):
         return self.status == 'new'
+
+
+class ContactRateLimit(models.Model):
+    """Shared counters for the public endpoint, keyed by a digest of the peer or email."""
+    key = models.CharField(max_length=64, primary_key=True)
+    expires_at = models.DateTimeField(db_index=True)
+    count = models.PositiveIntegerField(default=0)

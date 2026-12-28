@@ -1,6 +1,7 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import OrderItems, { orderStatus, rupees } from '../components/OrderItems';
+import OrderConfirmation, { isConfirmed, orderPath } from '../components/OrderConfirmation';
 import { paymentService } from '../services/api';
 import { paymentLabel, paymentMessage, redirectToSafepay } from '../services/safepay';
 
@@ -15,6 +16,7 @@ export default function PaymentReturn() {
   const [checking, setChecking] = useState(true);
   const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState('');
+  const [celebrate, setCelebrate] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -22,13 +24,26 @@ export default function PaymentReturn() {
     let timer;
     let index = 0;
     setChecking(true);
+    setCelebrate(false);
     setOrder(null);
     setError('');
     const check = async () => {
       try {
         const { data } = await paymentService.safepayStatus(orderNumber, controller.signal);
         if (controller.signal.aborted) return;
+        if (data.order_number !== orderNumber || !data.id) throw new Error('Invalid order');
         setOrder(data);
+        if (!cancelled && data.status === 'paid' && data.payment_status === 'succeeded' && isConfirmed(data)) {
+          const key = 'confirmed:' + orderNumber;
+          if (!sessionStorage.getItem(key)) {
+            sessionStorage.setItem(key, '1');
+            setCelebrate(true);
+          }
+        }
+        if (data.payment_status === 'succeeded') {
+          setChecking(false);
+          return;
+        }
         if (data.payment_method === 'raast') {
           setChecking(false);
           const rail = data.raast;
@@ -68,6 +83,7 @@ export default function PaymentReturn() {
   };
 
   const paid = order?.payment_status === 'succeeded' && !order.requires_review;
+  if (celebrate && paid && order.order_number === orderNumber) return <OrderConfirmation order={order} />;
   return (
     <div className="container-custom py-12">
       <section className="card max-w-lg mx-auto p-6 text-center space-y-5">
@@ -105,6 +121,7 @@ export default function PaymentReturn() {
             <strong>Total {rupees(order.total)}</strong>
           </details>
         )}
+        {order && <Link className="btn-outline w-full" to={orderPath(order.order_number)}>View Order</Link>}
         <Link className="btn-outline w-full" to="/orders">My Orders</Link>
       </section>
     </div>

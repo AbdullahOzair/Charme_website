@@ -44,9 +44,8 @@ const MobileMenu = () => {
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b">
           <Link to="/" onClick={closeMobileMenu}>
-            <h2 className="text-xl font-display font-semibold text-primary-600">
-              FlairCharmz
-            </h2>
+            <img src="/logo.png" alt="FlairCharmz" width="972" height="364"
+              className="h-auto w-36 max-w-full" />
           </Link>
           <button 
             onClick={closeMobileMenu}
