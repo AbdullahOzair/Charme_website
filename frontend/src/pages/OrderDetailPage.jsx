@@ -1,270 +1,147 @@
-import { useState, useEffect } from 'react'
-import { useParams, Link, useSearchParams } from 'react-router-dom'
-import { CheckCircleIcon, TruckIcon, CubeIcon, ClockIcon } from '@heroicons/react/24/outline'
-import { orderService } from '../services/orderService'
-import toast from 'react-hot-toast'
+import { useEffect, useRef } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft, ArrowRight, CheckCircle } from 'lucide-react';
+import { business } from '../businessContact';
+import OrderItems, { rupees } from '../components/OrderItems';
+import { isConfirmed } from '../components/OrderConfirmation';
+import { OrderState, Status, Timeline, orderDate } from '../components/OrderJourney';
+import { orderService } from '../services/api';
+import { paymentDetails } from '../services/safepay';
+import useAuthStore from '../stores/authStore';
 
-const OrderDetailPage = () => {
-  const { orderNumber } = useParams()
-  const [searchParams] = useSearchParams()
-  const [order, setOrder] = useState(null)
-  const [loading, setLoading] = useState(true)
-
-  const isSuccess = searchParams.get('success') === 'true'
-
-  useEffect(() => {
-    fetchOrder()
-  }, [orderNumber])
-
-  const fetchOrder = async () => {
-    try {
-      const data = await orderService.getOrderByNumber(orderNumber)
-      setOrder(data)
-    } catch (error) {
-      console.error('Failed to fetch order:', error)
-      toast.error('Order not found')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleCancelOrder = async () => {
-    if (!confirm('Are you sure you want to cancel this order?')) return
-    
-    try {
-      await orderService.cancelOrder(order.id)
-      toast.success('Order cancelled successfully')
-      fetchOrder()
-    } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to cancel order')
-    }
-  }
-
-  const statusSteps = [
-    { key: 'pending', label: 'Order Placed', icon: ClockIcon },
-    { key: 'processing', label: 'Processing', icon: CubeIcon },
-    { key: 'shipped', label: 'Shipped', icon: TruckIcon },
-    { key: 'delivered', label: 'Delivered', icon: CheckCircleIcon },
-  ]
-
-  const getStepStatus = (stepKey) => {
-    const statusOrder = ['pending', 'processing', 'shipped', 'delivered']
-    const currentIndex = statusOrder.indexOf(order?.status)
-    const stepIndex = statusOrder.indexOf(stepKey)
-    
-    if (order?.status === 'cancelled') return 'cancelled'
-    if (stepIndex < currentIndex) return 'completed'
-    if (stepIndex === currentIndex) return 'current'
-    return 'upcoming'
-  }
-
-  if (loading) {
-    return (
-      <div className="py-8">
-        <div className="container-custom">
-          <div className="animate-pulse space-y-4">
-            <div className="h-8 bg-gray-200 rounded w-1/3" />
-            <div className="h-4 bg-gray-200 rounded w-1/4" />
-            <div className="h-64 bg-gray-200 rounded" />
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  if (!order) {
-    return (
-      <div className="py-16 text-center">
-        <h1 className="text-2xl font-semibold mb-4">Order Not Found</h1>
-        <Link to="/orders" className="btn-primary">View All Orders</Link>
-      </div>
-    )
-  }
-
+function Payment({ order }) {
+  const { method, status } = paymentDetails(order);
+  const paid = order.payment_status === 'succeeded' && !order.requires_review;
+  const due = order.payment_status === 'pending' && order.status !== 'cancelled' && !order.requires_review;
   return (
-    <div className="py-8">
-      <div className="container-custom">
-        {/* Success Message */}
-        {isSuccess && (
-          <div className="mb-8 p-6 bg-green-50 border border-green-200 rounded-xl text-center">
-            <CheckCircleIcon className="h-16 w-16 mx-auto text-green-500 mb-4" />
-            <h2 className="text-2xl font-semibold text-green-800 mb-2">
-              Order Placed Successfully!
-            </h2>
-            <p className="text-green-600">
-              Thank you for your order. We'll send you an email confirmation shortly.
-            </p>
-          </div>
-        )}
-
-        {/* Header */}
-        <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-2xl font-semibold text-gray-900">
-              Order #{order.order_number}
-            </h1>
-            <p className="text-gray-500 mt-1">
-              Placed on {new Date(order.created_at).toLocaleDateString('en-US', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            </p>
-          </div>
-          <div className="flex gap-3">
-            {order.status === 'pending' && (
-              <button
-                onClick={handleCancelOrder}
-                className="btn-outline text-red-600 border-red-600 hover:bg-red-600 hover:text-white"
-              >
-                Cancel Order
-              </button>
-            )}
-            <Link to="/orders" className="btn-outline">
-              Back to Orders
-            </Link>
-          </div>
-        </div>
-
-        {/* Order Status Timeline */}
-        {order.status !== 'cancelled' && (
-          <div className="bg-white rounded-xl border p-6 mb-8">
-            <h2 className="font-semibold mb-6">Order Status</h2>
-            <div className="flex items-center justify-between relative">
-              {/* Progress Line */}
-              <div className="absolute top-5 left-0 right-0 h-1 bg-gray-200">
-                <div 
-                  className="h-full bg-primary-600 transition-all duration-500"
-                  style={{
-                    width: `${(statusSteps.findIndex(s => s.key === order.status) / (statusSteps.length - 1)) * 100}%`
-                  }}
-                />
-              </div>
-              
-              {statusSteps.map((step) => {
-                const status = getStepStatus(step.key)
-                return (
-                  <div key={step.key} className="relative flex flex-col items-center">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center z-10 ${
-                      status === 'completed' ? 'bg-primary-600 text-white' :
-                      status === 'current' ? 'bg-primary-600 text-white ring-4 ring-primary-100' :
-                      'bg-gray-200 text-gray-500'
-                    }`}>
-                      <step.icon className="h-5 w-5" />
-                    </div>
-                    <span className={`mt-2 text-sm font-medium ${
-                      status === 'completed' || status === 'current' ? 'text-gray-900' : 'text-gray-400'
-                    }`}>
-                      {step.label}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Cancelled Status */}
-        {order.status === 'cancelled' && (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-6 mb-8">
-            <p className="text-red-800 font-medium">This order has been cancelled.</p>
-          </div>
-        )}
-
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Order Items */}
-          <div className="lg:col-span-2">
-            <div className="bg-white rounded-xl border p-6">
-              <h2 className="font-semibold mb-6">Order Items</h2>
-              <div className="space-y-4">
-                {order.items?.map((item, index) => (
-                  <div key={index} className="flex gap-4 p-4 bg-gray-50 rounded-lg">
-                    <img
-                      src={item.product?.image || '/images/placeholder.jpg'}
-                      alt={item.product?.name}
-                      className="w-20 h-20 object-cover rounded-lg"
-                    />
-                    <div className="flex-1">
-                      <Link 
-                        to={`/products/${item.product?.slug}`}
-                        className="font-medium hover:text-primary-600"
-                      >
-                        {item.product?.name}
-                      </Link>
-                      <p className="text-sm text-gray-500 mt-1">
-                        Qty: {item.quantity} × Rs. {item.price?.toLocaleString()}
-                      </p>
-                    </div>
-                    <p className="font-semibold">
-                      Rs. {(item.quantity * item.price)?.toLocaleString()}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Order Summary */}
-          <div className="lg:col-span-1 space-y-6">
-            {/* Payment Summary */}
-            <div className="bg-white rounded-xl border p-6">
-              <h2 className="font-semibold mb-4">Payment Summary</h2>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Subtotal</span>
-                  <span>Rs. {order.subtotal?.toLocaleString()}</span>
-                </div>
-                {order.discount > 0 && (
-                  <div className="flex justify-between text-green-600">
-                    <span>Discount</span>
-                    <span>-Rs. {order.discount?.toLocaleString()}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Shipping</span>
-                  <span>{order.shipping === 0 ? 'Free' : `Rs. ${order.shipping?.toLocaleString()}`}</span>
-                </div>
-                <div className="flex justify-between pt-2 border-t font-semibold text-base">
-                  <span>Total</span>
-                  <span>Rs. {order.total?.toLocaleString()}</span>
-                </div>
-              </div>
-              <div className="mt-4 pt-4 border-t">
-                <p className="text-sm text-gray-600">Payment Method</p>
-                <p className="font-medium capitalize">{order.payment_method?.replace('_', ' ')}</p>
-              </div>
-            </div>
-
-            {/* Shipping Address */}
-            <div className="bg-white rounded-xl border p-6">
-              <h2 className="font-semibold mb-4">Shipping Address</h2>
-              <div className="text-sm text-gray-600">
-                <p className="font-medium text-gray-900">{order.shipping_address?.full_name}</p>
-                <p>{order.shipping_address?.address_line1}</p>
-                {order.shipping_address?.address_line2 && (
-                  <p>{order.shipping_address?.address_line2}</p>
-                )}
-                <p>
-                  {order.shipping_address?.city}, {order.shipping_address?.state} {order.shipping_address?.postal_code}
-                </p>
-                <p className="mt-2">{order.shipping_address?.phone}</p>
-              </div>
-            </div>
-
-            {/* Order Notes */}
-            {order.notes && (
-              <div className="bg-white rounded-xl border p-6">
-                <h2 className="font-semibold mb-4">Order Notes</h2>
-                <p className="text-sm text-gray-600">{order.notes}</p>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  )
+    <section>
+      <h2>Payment Details</h2>
+      <dl>
+        {method && <div><dt>Method</dt><dd>{method}</dd></div>}
+        <div><dt>Payment status</dt><dd>{status}</dd></div>
+        {paid && order.payment_amount != null && <div><dt>Amount paid</dt><dd>{rupees(order.payment_amount)}</dd></div>}
+        {due && order.payment_amount != null && <div><dt>Amount due</dt><dd>{rupees(order.payment_amount)}</dd></div>}
+      </dl>
+      {order.can_retry && (
+        <Link className="order-text-link" to={'/payment/return/' + encodeURIComponent(order.order_number)}>
+          Check payment <ArrowRight aria-hidden="true" />
+        </Link>
+      )}
+    </section>
+  );
 }
 
-export default OrderDetailPage
+function Summary({ order }) {
+  return (
+    <section className="order-summary">
+      <h2>Order Summary</h2>
+      <dl>
+        <div><dt>Item subtotal</dt><dd>{rupees(order.subtotal)}</dd></div>
+        {Number(order.discount) > 0 && (
+          <div><dt>Discount {order.coupon_code}</dt><dd>&minus;{rupees(order.discount)}</dd></div>
+        )}
+        <div><dt>Shipping</dt><dd>{rupees(order.shipping_cost)}</dd></div>
+        <div><dt>Total</dt><dd>{rupees(order.total)}</dd></div>
+      </dl>
+    </section>
+  );
+}
+
+function Journey({ order, confirmed }) {
+  return (
+    <>
+      {confirmed && (
+        <div role="status" className="order-confirmed">
+          <CheckCircle aria-hidden="true" />
+          <div><h2>Your order is confirmed!</h2><p>Thank you for choosing FlairCharmz.</p></div>
+        </div>
+      )}
+      <section className="order-tracking">
+        <div className="order-heading">
+          <div>
+            <h2>Order #{order.order_number}</h2>
+            <time dateTime={order.created_at}>{orderDate(order.created_at)}</time>
+          </div>
+          <Status order={order} />
+        </div>
+        <Timeline order={order} detailed />
+        {['pending', 'paid', 'shipped'].includes(order.status) &&
+          !['cancelled', 'failed', 'expired', 'refunded', 'partial_refund', 'review'].includes(order.payment_status) &&
+          !order.requires_review && <p>Tracking information will appear here once it becomes available.</p>}
+      </section>
+      <section className="order-purchases">
+        <h2>Your Little Treasures</h2>
+        <OrderItems items={order.items} inspection />
+      </section>
+      <div className="order-panels">
+        <section>
+          <h2>Delivery Details</h2>
+          <address>
+            <strong>{order.shipping_name}</strong>
+            <p>{order.shipping_address}</p>
+            <p>{order.shipping_city}</p>
+            <p>{order.shipping_phone}</p>
+          </address>
+          {order.notes && <p className="order-notes">Order notes &middot; {order.notes}</p>}
+        </section>
+        <Payment order={order} />
+      </div>
+      <Summary order={order} />
+    </>
+  );
+}
+
+function Support() {
+  return (
+    <section className="order-support">
+      <div className="container-custom order-wrap">
+        <div>
+          <h2>Need a little help?</h2>
+          <p>We're here for you and your little treasures.</p>
+        </div>
+        <div className="order-actions">
+          <Link to="/contact" className="order-button">Contact FlairCharmz <ArrowRight aria-hidden="true" /></Link>
+          <a className="order-text-link" href={business.whatsapp} target="_blank" rel="noopener noreferrer">
+            WhatsApp Us <ArrowRight aria-hidden="true" />
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function OrderDetailPage() {
+  const { orderNumber } = useParams();
+  const userId = useAuthStore(state => state.user?.id);
+  const { state } = useLocation();
+  const title = useRef(null);
+  const query = useQuery({
+    queryKey: ['order', userId, orderNumber],
+    queryFn: async ({ signal }) => {
+      const { data } = await orderService.getById(orderNumber, signal);
+      if (data.order_number !== orderNumber || !Array.isArray(data.items)) throw new Error('Invalid order');
+      return data;
+    },
+    gcTime: 0, staleTime: 0, retry: false,
+  });
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    title.current?.focus({ preventScroll: true });
+  }, [orderNumber]);
+
+  return (
+    <div className="order-page">
+      <div className="container-custom order-wrap">
+        <Link to="/orders" className="order-text-link"><ArrowLeft aria-hidden="true" /> Back to My Orders</Link>
+        <header className="order-title">
+          <h1 tabIndex={-1} ref={title}>Your Order <em>Journey</em></h1>
+        </header>
+        {query.isError || !query.data ? <OrderState query={query} detail /> :
+          <Journey order={query.data} confirmed={state?.confirmed === orderNumber && isConfirmed(query.data)} />}
+      </div>
+      <Support />
+    </div>
+  );
+}

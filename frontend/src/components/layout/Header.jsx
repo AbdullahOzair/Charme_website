@@ -59,9 +59,8 @@ const Header = () => {
 
           {/* Logo */}
           <Link to="/" className="flex-shrink-0">
-            <h1 className="text-2xl md:text-3xl font-display font-semibold text-primary-600">
-              FlairCharmz
-            </h1>
+            <img src="/logo.png" alt="FlairCharmz" width="972" height="364"
+              className="h-auto w-44 max-w-full" />
           </Link>
 
           {/* Desktop Navigation */}

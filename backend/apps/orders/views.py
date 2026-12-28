@@ -9,6 +9,8 @@ from rest_framework.views import APIView
 from rest_framework.authentication import SessionAuthentication
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from django.db import transaction
+from django.db.models import Q
+from django.http import Http404
 from rest_framework.exceptions import ValidationError
 from .pricing import price_design, price_lines, quote
 from .checkout import place_order, CheckoutConflict
@@ -16,6 +18,8 @@ from .checkout import place_order, CheckoutConflict
 from .models import Cart, CartItem, Order, OrderItem
 from .media import archive, media_response
 from .legacy import legacy_preview
+from .inspection import inspection
+from apps.payments.models import Payment
 from django.shortcuts import get_object_or_404
 from .serializers import (
     CartSerializer, AddToCartSerializer, UpdateCartItemSerializer,
@@ -292,12 +296,28 @@ class OrderImageView(APIView):
         return media_response(item.image_key) if item.image_key else legacy_preview(item)
 
 
+class OrderDesignView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk, index=None):
+        item = get_object_or_404(OrderItem, pk=pk, order__user=request.user)
+        design = inspection(item, customer=True)
+        if 'viewer' not in design:
+            raise Http404
+        if index is None:
+            return Response(design['viewer'])
+        if index >= len(design['files']):
+            raise Http404
+        return media_response(design['files'][index])
+
+
 class OrderListCreateView(generics.ListCreateAPIView):
     """
     GET  /api/v1/orders/  - List user orders
     POST /api/v1/orders/  - Create order from cart
     """
     permission_classes = [IsAuthenticated]
+    filter_backends = []
     
     def get_serializer_class(self):
         if self.request.method == 'POST':
@@ -305,7 +325,21 @@ class OrderListCreateView(generics.ListCreateAPIView):
         return OrderSerializer
     
     def get_queryset(self):
-        return Order.objects.filter(user=self.request.user).select_related("payment").prefetch_related("items")
+        orders = Order.objects.filter(user=self.request.user).select_related('payment').prefetch_related('items')
+        search = self.request.query_params.get('search', '').strip()
+        state = self.request.query_params.get('status', '')
+        if search:
+            orders = orders.filter(order_number__icontains=search)
+        if state == 'placed':
+            orders = orders.filter(Q(status=Order.Status.PAID) |
+                                   Q(status=Order.Status.PENDING, payment__method=Payment.Method.COD))
+        elif state == 'pending':
+            orders = orders.filter(status=Order.Status.PENDING).exclude(payment__method=Payment.Method.COD)
+        elif state in Order.Status.values:
+            orders = orders.filter(status=state)
+        elif state:
+            raise ValidationError({'status': 'Unknown order status.'})
+        return orders.order_by('-created_at', '-pk')
     
     def create(self, request, *args, **kwargs):
         serializer = CreateOrderSerializer(data=request.data)

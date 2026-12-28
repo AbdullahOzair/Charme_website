@@ -295,7 +295,21 @@ EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+if EMAIL_HOST.lower() == 'smtp.gmail.com':
+    # Google displays app passwords in groups of four characters.
+    EMAIL_HOST_PASSWORD = ''.join(EMAIL_HOST_PASSWORD.split())
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@charme.com')
+
+# Contact notifications have a separate sender and transport from account emails.
+CONTACT_EMAIL_PROVIDER = os.getenv('CONTACT_EMAIL_PROVIDER', 'resend').strip().lower()
+CONTACT_FROM_EMAIL = os.getenv('CONTACT_FROM_EMAIL', '').strip()
+CONTACT_TO_EMAIL = os.getenv('CONTACT_TO_EMAIL', 'flaircharmz@gmail.com').strip()
+RESEND_API_KEY = os.getenv('RESEND_API_KEY', '').strip()
+
+# Owner notifications can use the same mailbox as the contact form.
+ORDER_EMAIL_PROVIDER = os.getenv('ORDER_EMAIL_PROVIDER', CONTACT_EMAIL_PROVIDER).strip().lower()
+ORDER_FROM_EMAIL = os.getenv('ORDER_FROM_EMAIL', CONTACT_FROM_EMAIL or EMAIL_HOST_USER).strip()
+ORDER_TO_EMAIL = os.getenv('ORDER_TO_EMAIL', CONTACT_TO_EMAIL).strip()
 
 # Caching
 CACHES = {

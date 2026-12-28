@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Sparkles, Gem, Wand2 } from 'lucide-react';
 import { useProducts } from '../services/catalog';
 import ProductCard from '../components/ProductCard';
+import LowerHome from '../components/LowerHome';
 import { LoadingGrid } from '../components/LoadingSpinner';
 import { ErrorMessage } from '../components/ErrorMessage';
 
@@ -343,83 +344,7 @@ const Home = () => {
         </div>
       </section>
 
-      {/* About Section */}
-      <section className="py-20" style={{ backgroundColor: '#F8E8E8' }}>
-        <div className="container-custom">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div>
-              <div className="flex items-center gap-3 mb-6">
-                <Butterfly size="sm" />
-                <p className="text-xs uppercase tracking-[0.3em]" style={{ color: '#CE9B9B', fontFamily: "'Quicksand', sans-serif" }}>
-                  About Us
-                </p>
-              </div>
-              <h2 className="text-4xl md:text-5xl mb-6"
-                  style={{ fontFamily: "'Playfair Display', serif", fontWeight: 500, color: '#2D2D2D' }}>
-                Crafted with Heart
-              </h2>
-              <div className="space-y-4 leading-relaxed" style={{ color: '#5C5C5C', fontFamily: "'Quicksand', sans-serif" }}>
-                <p>
-                  Every piece in our collection is thoughtfully designed and meticulously handcrafted
-                  by skilled artisans who pour their heart into their work.
-                </p>
-                <p>
-                  We believe in slow fashion, sustainable practices, and creating items that are
-                  meant to be treasured for years to come.
-                </p>
-              </div>
-              <Link to="/about"
-                className="mt-8 inline-flex items-center px-8 py-3 rounded-full text-white transition-all duration-300 hover:scale-105 hover:shadow-lg group"
-                style={{ background: 'linear-gradient(135deg, #B76E79 0%, #CE9B9B 100%)', fontFamily: "'Quicksand', sans-serif", fontWeight: 600, fontSize: '12px', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-                Learn More About Us
-                <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-              </Link>
-            </div>
-            <div className="aspect-square rounded-2xl overflow-hidden relative" style={{ backgroundColor: '#E8C4C4' }}>
-              <div className="w-full h-full flex items-center justify-center relative">
-                <Butterfly size="xxl" className="opacity-20 animate-butterfly" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="text-sm uppercase tracking-widest" style={{ color: '#B76E79', fontFamily: "'Quicksand', sans-serif" }}>
-                    image
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Newsletter CTA */}
-      <section className="py-20 relative overflow-hidden"
-               style={{ background: 'linear-gradient(135deg, #B76E79 0%, #CE9B9B 50%, #D4A574 100%)' }}>
-        <div className="absolute inset-0 pointer-events-none">
-          <Butterfly size="xl" className="absolute top-10 left-10 animate-butterfly" style={{ opacity: 0.15 }} />
-          <Butterfly size="lg" className="absolute bottom-10 right-20 animate-butterfly" style={{ opacity: 0.12, animationDelay: '1s' }} />
-        </div>
-        <div className="container-custom text-center relative z-10">
-          <Butterfly size="md" className="mx-auto mb-6" style={{ opacity: 0.8 }} />
-          <h2 className="text-4xl md:text-5xl mb-6 text-white"
-              style={{ fontFamily: "'Playfair Display', serif", fontWeight: 500 }}>
-            Stay Connected
-          </h2>
-          <p className="mb-8 max-w-2xl mx-auto text-white/80" style={{ fontFamily: "'Quicksand', sans-serif" }}>
-            Subscribe to our newsletter for exclusive offers, new arrivals, and behind-the-scenes stories.
-          </p>
-          <form className="max-w-md mx-auto flex flex-col sm:flex-row gap-3">
-            <input
-              type="email"
-              placeholder="Enter your email"
-              className="flex-1 px-6 py-4 bg-white/20 backdrop-blur-sm border border-white/30 rounded-full text-white placeholder-white/60 focus:outline-none focus:border-white/60 transition"
-              style={{ fontFamily: "'Quicksand', sans-serif" }}
-            />
-            <button type="submit"
-              className="px-8 py-4 bg-white rounded-full transition-all duration-300 hover:scale-105 hover:shadow-xl"
-              style={{ color: '#B76E79', fontFamily: "'Quicksand', sans-serif", fontWeight: 600 }}>
-              Subscribe ✦
-            </button>
-          </form>
-        </div>
-      </section>
+      <LowerHome />
 
       {/* Butterfly animation keyframes */}
       <style>{`

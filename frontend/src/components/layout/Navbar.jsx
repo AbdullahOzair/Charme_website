@@ -196,69 +196,9 @@ const Navbar = () => {
               ))}
             </div>
 
-            {/* ✨ Center Logo with Butterfly Signature and Special Z */}
-            <Link to="/" className="flex flex-col items-center group relative">
-              {/* Floating Butterfly - Brand Signature */}
-              <ButterflyIcon 
-                className="absolute -top-1 -right-8 w-7 h-7 animate-butterfly opacity-90
-                         group-hover:scale-110 transition-transform duration-500" 
-              />
-              
-              {/* Sparkle decorations on hover */}
-              <div className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                <SparkleDecor className="absolute -top-2 left-1/4 text-xs animate-pulse" />
-                <SparkleDecor className="absolute top-1/2 -right-3 text-[10px] animate-pulse" style={{ animationDelay: '0.2s' }} />
-                <SparkleDecor className="absolute -bottom-1 left-1/3 text-[8px] animate-pulse" style={{ animationDelay: '0.4s' }} />
-              </div>
-              
-              {/* Logo Text with Special Z */}
-              <h1 
-                className="text-2xl md:text-3xl transition-all duration-300 group-hover:scale-105 flex items-baseline"
-                style={{ fontFamily: "'Playfair Display', serif", fontWeight: 500 }}
-              >
-                <span style={{ 
-                  background: 'linear-gradient(135deg, #B76E79 0%, #CE9B9B 100%)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                }}>
-                  FlairCharm
-                </span>
-                {/* ✨ Special Z - User's Initial - with gold gradient and italic */}
-                <span 
-                  className="relative inline-block"
-                  style={{ 
-                    fontStyle: 'italic',
-                    fontWeight: 600,
-                    fontSize: '1.1em',
-                    background: 'linear-gradient(135deg, #D4A574 0%, #B76E79 100%)',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                  }}
-                >
-                  z
-                  {/* Tiny sparkle on Z */}
-                  <span 
-                    className="absolute -top-1 -right-1 text-[8px] animate-pulse"
-                    style={{ color: '#D4A574' }}
-                  >
-                    ✦
-                  </span>
-                </span>
-              </h1>
-              
-              {/* Tagline with sparkles */}
-              <span 
-                className="text-[10px] tracking-[0.3em] uppercase mt-0.5 flex items-center gap-1.5"
-                style={{ 
-                  fontFamily: "'Quicksand', sans-serif",
-                  color: '#CE9B9B',
-                  fontWeight: 500
-                }}
-              >
-                <span className="text-[7px]" style={{ color: '#D4A574' }}>✦</span>
-                Handmade Jewelry
-                <span className="text-[7px]" style={{ color: '#D4A574' }}>✦</span>
-              </span>
+            <Link to="/" className="flex min-w-0 items-center justify-center">
+              <img src="/logo.png" alt="FlairCharmz" width="972" height="364"
+                className="h-auto w-36 max-w-full sm:w-44 lg:w-52" />
             </Link>
 
             {/* Desktop Right Navigation */}
@@ -338,7 +278,7 @@ const Navbar = () => {
                           background: 'linear-gradient(135deg, rgba(248,232,232,0.4) 0%, rgba(247,231,206,0.4) 100%)'
                         }}
                       >
-                        <ButterflyIcon className="absolute top-2 right-2 w-8 h-8 opacity-20" />
+                        <img src="/icon3.png" alt="" className="absolute top-2 right-2 w-10 h-10 object-contain opacity-30" />
                         <p className="text-xs uppercase tracking-wider mb-1" 
                            style={{ color: '#CE9B9B', fontFamily: "'Quicksand', sans-serif" }}>
                           Welcome back ✨
@@ -389,7 +329,7 @@ const Navbar = () => {
                   ) : (
                     <div className="p-5 space-y-3">
                       <div className="text-center mb-4">
-                        <ButterflyIcon className="w-10 h-10 mx-auto mb-2 animate-butterfly" />
+                        <img src="/icon3.png" alt="FlairCharmz" className="w-16 h-16 mx-auto mb-2 object-contain" />
                         <p 
                           className="text-sm"
                           style={{ color: '#5C5C5C', fontFamily: "'Lora', serif", fontStyle: 'italic' }}
@@ -464,9 +404,9 @@ const Navbar = () => {
           style={{ backgroundColor: '#FFFEF9' }}
         >
           <div className="container-custom py-8 h-full overflow-y-auto">
-            {/* Decorative Butterfly */}
+            {/* Brand mark */}
             <div className="flex justify-center mb-8">
-              <ButterflyIcon className="w-14 h-14 animate-butterfly" />
+              <img src="/icon3.png" alt="FlairCharmz" className="w-20 h-20 object-contain" />
             </div>
             
             <div className="space-y-1">

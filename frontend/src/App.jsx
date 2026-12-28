@@ -23,6 +23,7 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
 const Orders = lazy(() => import('./pages/Orders'));
+const OrderDetail = lazy(() => import('./pages/OrderDetailPage'));
 const Configurator = lazy(() => import('./pages/Configurator'));
 const SavedDesigns = lazy(() => import('./pages/SavedDesigns'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
@@ -82,6 +83,10 @@ function App() {
                 <Orders />
               </ProtectedRoute>
             }
+          />
+          <Route
+            path="/orders/:orderNumber"
+            element={<ProtectedRoute><OrderDetail /></ProtectedRoute>}
           />
           <Route
             path="/saved-designs"

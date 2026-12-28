@@ -15,6 +15,7 @@ from apps.customization.models import CustomDesign
 from apps.payments.models import Payment, PaymentAttempt
 from apps.products.catalog import invalidate_catalog
 from .models import Order, OrderItem
+from .notifications import notify_owner
 from .pricing import STOCK, digest, quote, validate_inventory, eligible_coupon, money
 
 RESERVATION = timedelta(minutes=30)
@@ -83,6 +84,8 @@ def finish_reservation(order):
     )
     order.reserved_until = None
     order.save(update_fields=['reserved_until', 'updated_at'])
+    # Both COD and verified online payments reach this once, inside the sale transaction.
+    transaction.on_commit(lambda: notify_owner(order.pk))
 
 
 def release_reservation(order):

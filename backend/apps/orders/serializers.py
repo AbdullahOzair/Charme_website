@@ -8,6 +8,7 @@ from apps.products.models import Product
 from apps.payments.models import Payment
 from .pricing import price_lines
 from .legacy import historical_parts, legacy_id, original_design
+from .snapshots import VERSION
 from apps.customization.models import CustomDesign
 
 
@@ -212,6 +213,9 @@ class OrderItemSerializer(serializers.ModelSerializer):
         charms = config.get('selectedCharms', [])
         return {
             'legacy': 'version' not in data,
+            'can_view_3d': bool(data.get('version') == VERSION and data.get('complete')
+                                and data.get('layout') == 'bracelet-scene-v1'),
+            'reference': data.get('design_id') if type(data.get('design_id')) is int else None,
             'saved_preview': self.has_saved_preview(obj),
             'bead_count': len(beads) if isinstance(beads, list) else None,
             'length': config.get('braceletLength'),
@@ -243,6 +247,8 @@ class OrderSerializer(serializers.ModelSerializer):
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     payment_method = serializers.SerializerMethodField()
     payment_status = serializers.SerializerMethodField()
+    payment_amount = serializers.DecimalField(source='payment.amount', max_digits=10, decimal_places=2,
+                                              read_only=True, allow_null=True)
     can_retry = serializers.SerializerMethodField()
     requires_review = serializers.SerializerMethodField()
 
@@ -251,7 +257,7 @@ class OrderSerializer(serializers.ModelSerializer):
         list_serializer_class = OrderListSerializer
         fields = [
             'id', 'order_number', 'status', 'status_display',
-            'payment_method', 'payment_status', 'can_retry', 'requires_review',
+            'payment_method', 'payment_status', 'payment_amount', 'can_retry', 'requires_review',
             'discount', 'coupon_code', 'reserved_until',
             'shipping_name', 'shipping_address', 'shipping_city', 'shipping_phone',
             'subtotal', 'shipping_cost', 'total',

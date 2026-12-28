@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImageOff } from 'lucide-react';
+import { Package } from 'lucide-react';
 import api from '../services/api';
+
+function publicImage(src) {
+  if (!src) return null;
+  try {
+    const base = new URL(api.defaults.baseURL, window.location.origin);
+    const url = new URL(src, base.origin);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
 
 // Protected previews require the application's normal authenticated transport.
 export default function OrderImage({ src, alt, className }) {
@@ -40,13 +51,13 @@ export default function OrderImage({ src, alt, className }) {
     };
   }, [src, guarded]);
 
-  const image = guarded ? blob : src;
+  const image = guarded ? blob : publicImage(src);
   return (
     <span ref={node} className={'inline-flex items-center justify-center bg-neutral-100 overflow-hidden ' + className}>
       {image && !failed ? (
         <img src={image} alt={alt} loading="lazy" className="w-full h-full object-contain"
           onError={() => setFailed(true)} />
-      ) : <ImageOff className="w-5 h-5 text-neutral-400" aria-label="Preview unavailable" />}
+      ) : <Package className="w-6 h-6 text-rose-800" role="img" aria-label={'Preview unavailable for ' + alt} />}
     </span>
   );
 }

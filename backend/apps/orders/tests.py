@@ -120,11 +120,27 @@ class OrderSnapshotTests(TestCase):
         self.assertNotIn('inventory', str(detail))
         self.assertNotIn('order-media/', str(detail))
         self.assertNotIn('design_id', str(detail))
+        self.assertTrue(detail['items'][0]['customization']['can_view_3d'])
+        self.assertEqual(detail['payment_amount'], detail['total'])
+        design_url = f'/api/v1/orders/items/{first_line.pk}/design/'
+        view = self.client.get(design_url)
+        self.assertEqual(view.status_code, 200)
+        self.assertIn('no-store', view['Cache-Control'])
+        self.assertEqual([b['name'] for b in view.data['selectedBeads']], ['Pearl', 'Glass', 'Pearl'])
+        self.assertEqual(view.data['selectedCharms'][0]['variantColor'], 'Blush')
+        self.assertNotIn('order-media/', str(view.data))
+        texture_url = '/api/v1' + view.data['selectedBeads'][0]['texture']
+        texture = self.client.get(texture_url)
+        self.assertEqual(texture.status_code, 200)
+        texture.close()
+        self.assertEqual(self.client.get(f'/api/v1/orders/items/{first_line.pk}/media/999/').status_code, 404)
         url = '/api/v1' + detail['items'][0]['product_image']
         response = self.client.get(url)
         self.assertIn('no-store', response['Cache-Control'])
         self.assertEqual(b''.join(response.streaming_content), preview)
         self.client.force_authenticate(User.objects.create_user('other@example.test'))
+        self.assertEqual(self.client.get(design_url).status_code, 404)
+        self.assertEqual(self.client.get(texture_url).status_code, 404)
         self.assertEqual(self.client.get(url).status_code, 404)
         self.assertEqual(self.client.get('/api/v1/orders/' + order.order_number + '/').status_code, 404)
         self.assertEqual(self.client.get('/api/v1' + first.data['preview_image_url']).status_code, 404)
@@ -272,3 +288,17 @@ class OrderSnapshotTests(TestCase):
         with self.assertNumQueries(3):
             result = self.client.get('/api/v1/orders/')
         self.assertEqual(result.data['results'][0]['items'][0]['customization']['bead_count'], 3)
+
+    def test_order_filters_are_scoped_before_pagination(self):
+        other = User.objects.create_user('other@example.test')
+        old = Order.objects.create(user=self.user, subtotal=50, total=50, status='delivered')
+        Order.objects.create(user=other, subtotal=50, total=50, status='delivered')
+        for _ in range(13):
+            Order.objects.create(user=self.user, subtotal=50, total=50, status='shipped')
+        url = '/api/v1/orders/'
+        self.assertEqual(self.client.get(url).data['count'], 14)
+        self.assertEqual(self.client.get(url, {'status': 'shipped', 'page': 2}).data['count'], 13)
+        filtered = self.client.get(url, {'search': old.order_number.lower(), 'status': 'delivered'})
+        self.assertEqual(filtered.data['count'], 1)
+        self.assertEqual(filtered.data['results'][0]['id'], old.pk)
+        self.assertEqual(self.client.get(url, {'status': 'invalid'}).status_code, 400)

@@ -1,297 +1,239 @@
-/**
- * Contact Page - Get in Touch with Animations
- */
-import { useState } from 'react';
-import { Mail, Phone, MapPin, Clock, Send, Facebook, Instagram, Twitter } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Facebook, Instagram, Mail, MapPin, MessageCircle, Plus, Send, Share2 } from 'lucide-react';
+import { business, supportEmail } from '../businessContact';
 import { contactAPI } from '../services/api';
+import './contact.css';
 
-const Contact = () => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    subject: '',
-    message: '',
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
+const types = {
+  general: 'General Inquiry',
+  custom: 'Custom Bracelet Design',
+  product: 'Product Information',
+  order: 'Order Status',
+  shipping: 'Shipping & Delivery',
+  returns: 'Returns & Exchanges',
+  collaboration: 'Collaboration',
+  other: 'Other',
+};
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
+const mapUrl = 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d830.5096856522393!2d73.10943937316478!3d33.63023743969409!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x38dfebe4bf249235%3A0x9246e03a16c9a115!2sAnglo%20Education%20School%20System%20(Junior%20Section)!5e0!3m2!1sen!2s!4v1798450614790!5m2!1sen!2s';
+const external = { target: '_blank', rel: 'noopener noreferrer' };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
+function DirectContact() {
+  return (
+    <section className="container-custom contact-direct" aria-label="Contact options">
+      <div>
+        <MessageCircle aria-hidden="true" />
+        <h2>Let's Chat</h2>
+        <p>Have a question or a custom design in mind? Message us directly.</p>
+        <a href={business.whatsapp} {...external}>{business.phone}</a>
+        <a className="contact-link" href={business.whatsapp} {...external}>
+          Start a Chat <ArrowRight aria-hidden="true" />
+        </a>
+      </div>
+      <div>
+        <Mail aria-hidden="true" />
+        <h2>Drop a Note</h2>
+        <p>For order inquiries, feedback and everything in between.</p>
+        <a href={'mailto:' + business.email}>{business.email}</a>
+        <a className="contact-link" href={'mailto:' + business.email}>
+          Email Us <ArrowRight aria-hidden="true" />
+        </a>
+      </div>
+      <div>
+        <Share2 aria-hidden="true" />
+        <h2>Stay in Touch</h2>
+        <p>Explore our little world of charms, creativity and beautiful details.</p>
+        <div className="contact-social">
+          <a href={business.instagram} aria-label="Instagram @flaircharmz" {...external}>
+            <Instagram aria-hidden="true" />@flaircharmz
+          </a>
+          <a href={business.facebook} aria-label="Facebook" {...external}>
+            <Facebook aria-hidden="true" />
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
 
+function Field({ name, label, error, children }) {
+  const id = 'contact-' + name;
+  return (
+    <div className={'contact-field contact-' + name}>
+      <label htmlFor={id}>{label}</label>
+      {children({
+        id, name, 'aria-invalid': !!error, 'aria-describedby': error ? id + '-error' : undefined,
+      })}
+      {error && <p id={id + '-error'}>{error[0]}</p>}
+    </div>
+  );
+}
+
+function InquiryForm() {
+  const [type, setType] = useState('');
+  const [sending, setSending] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [feedback, setFeedback] = useState(null);
+  const active = useRef(false);
+  const result = useRef(null);
+
+  async function submit(event) {
+    event.preventDefault();
+    if (active.current) return;
+    const form = event.currentTarget;
+    const payload = Object.fromEntries(new FormData(form));
+    active.current = true;
+    setSending(true);
+    setFeedback(null);
+    setErrors({});
     try {
-      const response = await contactAPI.sendMessage(formData);
-      
-      if (response.data.success) {
-        toast.success(response.data.message || 'Message sent successfully! We\'ll get back to you soon.');
-        setFormData({ name: '', email: '', subject: '', message: '' });
+      const { status, data } = await contactAPI.sendMessage(payload);
+      if (![200, 201].includes(status) || data?.success !== true || !data.reference) {
+        throw new Error('Missing confirmation');
       }
+      form.reset();
+      setType('');
+      setFeedback({ reference: data.reference });
     } catch (error) {
-      console.error('Error sending message:', error);
-      
-      if (error.response?.data?.errors) {
-        // Display validation errors
-        const errors = error.response.data.errors;
-        Object.values(errors).forEach(err => {
-          toast.error(Array.isArray(err) ? err[0] : err);
-        });
+      const response = error.response;
+      const fields = response?.data?.errors;
+      if (response?.status === 400 && fields) {
+        setErrors(fields);
+        setFeedback({ error: 'Please check the highlighted fields and try again.' });
+      } else if (response?.status === 429) {
+        setFeedback({ error: 'Too many requests. Please wait a little before trying again or contact us on WhatsApp.' });
       } else {
-        toast.error(error.response?.data?.message || 'Failed to send message. Please try again.');
+        setFeedback({ error: "We couldn't send your message right now. Please try again or contact us directly through WhatsApp." });
       }
     } finally {
-      setIsSubmitting(false);
+      active.current = false;
+      setSending(false);
+      result.current?.focus();
     }
-  };
-
-  const contactInfo = [
-    {
-      icon: Mail,
-      title: 'Email',
-      content: 'abdullahozair000@gmail.com',
-      link: 'mailto:abdullahozair000@gmail.com',
-      delay: '0.2s',
-    },
-    {
-      icon: Phone,
-      title: 'Phone',
-      content: '+92 307 7881137',
-      link: 'tel:+923077881137',
-      delay: '0.3s',
-    },
-    {
-      icon: MapPin,
-      title: 'Address',
-      content: 'mg mart E11\nIslamabad, Pakistan\n44000',
-      delay: '0.4s',
-    },
-    {
-      icon: Clock,
-      title: 'Business Hours',
-      content: 'Mon - Fri: 9:00 AM - 6:00 PM\nSat: 10:00 AM - 4:00 PM\nSun: Closed',
-      delay: '0.5s',
-    },
-  ];
-
-  const socialLinks = [
-    { icon: Facebook, href: '#', label: 'Facebook', color: 'hover:bg-blue-600' },
-    { icon: Instagram, href: '#', label: 'Instagram', color: 'hover:bg-pink-600' },
-    { icon: Twitter, href: '#', label: 'Twitter', color: 'hover:bg-sky-500' },
-  ];
+  }
 
   return (
-    <div className="min-h-screen bg-neutral-50">
-      {/* Hero Section */}
-      <section className="relative bg-neutral-100 py-20 md:py-32 overflow-hidden">
-        <div className="container-custom">
-          <div className="max-w-3xl mx-auto text-center">
-            <h1 
-              className="text-5xl md:text-6xl font-light text-neutral-900 mb-6 tracking-tight animate-fadeIn"
-              style={{ fontFamily: "'Cormorant Garamond', serif" }}
-            >
-              Contact Us
-            </h1>
-            <p className="text-lg md:text-xl text-neutral-600 font-light leading-relaxed animate-fadeIn" style={{ animationDelay: '0.2s' }}>
-              We'd love to hear from you. Reach out with any questions or feedback.
-            </p>
-          </div>
+    <form onSubmit={submit} aria-labelledby="contact-write">
+      <h2 id="contact-write">Write to Us</h2>
+      <fieldset disabled={sending}>
+        <Field name="full_name" label="Full Name *" error={errors.full_name}>
+          {props => <input {...props} autoComplete="name" required minLength={2} maxLength={120} />}
+        </Field>
+        <Field name="email" label="Email Address *" error={errors.email}>
+          {props => <input {...props} type="email" autoComplete="email" required maxLength={254} />}
+        </Field>
+        <Field name="phone" label="Phone / WhatsApp Number" error={errors.phone}>
+          {props => <input {...props} type="tel" autoComplete="tel" maxLength={32} />}
+        </Field>
+        <Field name="inquiry_type" label="Inquiry Type *" error={errors.inquiry_type}>
+          {props => (
+            <select {...props} value={type} required onChange={event => setType(event.target.value)}>
+              <option value="" disabled>Choose a topic</option>
+              {Object.entries(types).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          )}
+        </Field>
+        {['order', 'shipping', 'returns'].includes(type) && (
+          <Field name="order_number" label="Order Number" error={errors.order_number}>
+            {props => <input {...props} maxLength={100} />}
+          </Field>
+        )}
+        <Field name="subject" label="Subject" error={errors.subject}>
+          {props => <input {...props} maxLength={200} />}
+        </Field>
+        <Field name="message" label="Message *" error={errors.message}>
+          {props => <textarea {...props} required minLength={10} maxLength={3000} rows={5}
+            placeholder="Tell us a little more about how we can help..." />}
+        </Field>
+      </fieldset>
+      <p className="contact-privacy">We'll use your details to respond to your inquiry.</p>
+      <button type="submit" disabled={sending}>
+        <Send size={17} aria-hidden="true" />
+        {sending ? 'Sending your message...' : 'Send Your Message'}
+        {!sending && <ArrowRight size={18} aria-hidden="true" />}
+      </button>
+      <div ref={result} tabIndex={-1} role="status" aria-live="polite" className="contact-feedback">
+        {feedback?.error && <p>{feedback.error} <a href={business.whatsapp} {...external}>Start a Chat</a></p>}
+        {feedback?.reference && (
+          <>
+            <h3>Your little note has reached us!</h3>
+            <p>Thank you for getting in touch with FlairCharmz. We've received your message and look forward to helping you.</p>
+            <p>Reference: {feedback.reference}</p>
+          </>
+        )}
+      </div>
+    </form>
+  );
+}
+
+const questions = [
+  ['Can I customize my own bracelet?', <>Yes. Describe your idea in the <Link to="/configurator">bracelet designer</Link>, then personalize the beads and charms in 3D.</>],
+  ['How can I track my order?', <>Sign in and open <Link to="/orders">My Orders</Link> to see your order status. For help, select Order Status above and include your order number.</>],
+  ['Where can I find shipping and delivery information?', <>Check the shipping cost at checkout. For delivery questions, <a href={supportEmail('Shipping & Returns')}>email us about shipping</a> or select Shipping &amp; Delivery above.</>],
+  ['Can I request a return or exchange?', <>Select Returns &amp; Exchanges above or <a href={supportEmail('Shipping & Returns')}>email us</a> with your order number and the item you'd like to discuss.</>],
+  ['How do I care for my jewelry?', <>Care depends on the materials in your piece. <a href={supportEmail('Jewelry Care')}>Ask us about jewelry care</a> and include the name of your design.</>],
+];
+
+function Help() {
+  return (
+    <section className="container-custom contact-help">
+      <div>
+        <p className="contact-label">A little help, right here</p>
+        <h2>You might be<br /><em>wondering...</em></h2>
+      </div>
+      <div>
+        {questions.map(([question, answer]) => (
+          <details key={question}>
+            <summary>{question}<Plus size={20} aria-hidden="true" /></summary>
+            <p>{answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function Contact() {
+  return (
+    <div className="contact-page">
+      <section className="container-custom contact-hero">
+        <div>
+          <p className="contact-label">We're here for you</p>
+          <h1>Let's make<br /><em>a connection.</em></h1>
+          <p>A question, a little inspiration, or something special in mind? We'd love to hear from you.</p>
         </div>
-        {/* Decorative animated circles */}
-        <div className="absolute top-10 left-10 w-20 h-20 border border-neutral-300 rounded-full animate-float"></div>
-        <div className="absolute bottom-20 right-20 w-16 h-16 border border-neutral-300 rounded-full animate-float" style={{ animationDelay: '1s' }}></div>
-        <div className="absolute top-1/2 left-1/4 w-12 h-12 border border-neutral-200 rounded-full animate-float" style={{ animationDelay: '0.5s' }}></div>
+        <img src="/image2.jpg" alt="Delicate bracelets tied with a white ribbon" width="602" height="720"
+          decoding="async" fetchPriority="high" />
       </section>
-
-      {/* Contact Content */}
-      <section className="py-16 md:py-24">
+      <DirectContact />
+      <section className="contact-note">
         <div className="container-custom">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 max-w-6xl mx-auto">
-            {/* Contact Info */}
-            <div className="lg:col-span-1 space-y-8">
-              <div className="animate-slideInLeft">
-                <h2 
-                  className="text-2xl font-light text-neutral-900 mb-6"
-                  style={{ fontFamily: "'Cormorant Garamond', serif" }}
-                >
-                  Contact Information
-                </h2>
-                <p className="text-neutral-600 leading-relaxed mb-8">
-                  Feel free to reach out through any of these channels. We're here to help!
-                </p>
-              </div>
-
-              {/* Contact Cards */}
-              <div className="space-y-4">
-                {contactInfo.map((item, index) => (
-                  <div 
-                    key={index}
-                    className="flex items-start gap-4 p-4 rounded-lg hover:bg-neutral-100 transition-all duration-300 hover:scale-105 animate-slideInLeft group"
-                    style={{ animationDelay: item.delay }}
-                  >
-                    <div className="p-2 bg-neutral-900 rounded-full group-hover:rotate-12 transition-transform duration-300">
-                      <item.icon className="w-5 h-5 text-white" />
-                    </div>
-                    <div>
-                      <h3 className="font-medium text-neutral-900 mb-1">{item.title}</h3>
-                      {item.link ? (
-                        <a 
-                          href={item.link} 
-                          className="text-neutral-600 hover:text-neutral-900 transition-colors"
-                        >
-                          {item.content}
-                        </a>
-                      ) : (
-                        <p className="text-neutral-600 whitespace-pre-line">
-                          {item.content}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Social Links */}
-              <div className="pt-6 border-t border-neutral-200 animate-fadeIn" style={{ animationDelay: '0.6s' }}>
-                <h3 className="font-medium text-neutral-900 mb-4">Follow Us</h3>
-                <div className="flex gap-3">
-                  {socialLinks.map((social, index) => (
-                    <a 
-                      key={index}
-                      href={social.href} 
-                      className={`p-3 bg-neutral-100 hover:text-white rounded-full transition-all duration-300 hover:scale-110 ${social.color}`}
-                      aria-label={social.label}
-                    >
-                      <social.icon className="w-5 h-5" />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Contact Form */}
-            <div className="lg:col-span-2">
-              <div className="card p-8 animate-slideInRight hover:shadow-2xl transition-shadow duration-500">
-                <h2 
-                  className="text-3xl font-light text-neutral-900 mb-6"
-                  style={{ fontFamily: "'Cormorant Garamond', serif" }}
-                >
-                  Send Us a Message
-                </h2>
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="animate-fadeInUp" style={{ animationDelay: '0.2s' }}>
-                      <label htmlFor="name" className="label">
-                        Full Name *
-                      </label>
-                      <input
-                        type="text"
-                        id="name"
-                        name="name"
-                        value={formData.name}
-                        onChange={handleChange}
-                        required
-                        className="input focus:ring-2 focus:ring-neutral-900 transition-all duration-300"
-                        placeholder="John Doe"
-                      />
-                    </div>
-
-                    <div className="animate-fadeInUp" style={{ animationDelay: '0.3s' }}>
-                      <label htmlFor="email" className="label">
-                        Email Address *
-                      </label>
-                      <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleChange}
-                        required
-                        className="input focus:ring-2 focus:ring-neutral-900 transition-all duration-300"
-                        placeholder="john@example.com"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="animate-fadeInUp" style={{ animationDelay: '0.4s' }}>
-                    <label htmlFor="subject" className="label">
-                      Subject *
-                    </label>
-                    <input
-                      type="text"
-                      id="subject"
-                      name="subject"
-                      value={formData.subject}
-                      onChange={handleChange}
-                      required
-                      className="input focus:ring-2 focus:ring-neutral-900 transition-all duration-300"
-                      placeholder="How can we help you?"
-                    />
-                  </div>
-
-                  <div className="animate-fadeInUp" style={{ animationDelay: '0.5s' }}>
-                    <label htmlFor="message" className="label">
-                      Message *
-                    </label>
-                    <textarea
-                      id="message"
-                      name="message"
-                      value={formData.message}
-                      onChange={handleChange}
-                      required
-                      rows={6}
-                      className="input resize-none focus:ring-2 focus:ring-neutral-900 transition-all duration-300"
-                      placeholder="Tell us more about your inquiry..."
-                    />
-                  </div>
-
-                  <div className="animate-fadeInUp" style={{ animationDelay: '0.6s' }}>
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="btn-primary w-full md:w-auto hover:scale-105 transition-all duration-300 disabled:hover:scale-100"
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                          Sending...
-                        </>
-                      ) : (
-                        <>
-                          <Send className="w-5 h-5 mr-2" />
-                          Send Message
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </div>
+          <div className="contact-intro">
+            <p className="contact-label">A little note to us</p>
+            <h2>Tell us what's<br /><em>on your mind.</em></h2>
+            <p>From custom creations to questions about your order, we're here to make your FlairCharmz experience a little more personal.</p>
+            <img src="/image13.png" alt="Pink butterfly charm bracelet beside a FlairCharmz thank-you card"
+              width="1254" height="1254" loading="lazy" decoding="async" />
           </div>
+          <InquiryForm />
         </div>
       </section>
-
-      {/* Map Section */}
-      <section className="py-16 bg-neutral-100">
+      <Help />
+      <section className="contact-location">
         <div className="container-custom">
-          <div className="max-w-4xl mx-auto animate-scaleIn">
-            <div className="aspect-video bg-neutral-200 rounded-lg flex items-center justify-center hover:shadow-xl transition-shadow duration-500 overflow-hidden group">
-              <div className="text-center text-neutral-500 group-hover:scale-110 transition-transform duration-500">
-                <MapPin className="w-12 h-12 mx-auto mb-4 animate-bounce" />
-                <p className="font-medium">Map will be embedded here</p>
-                <p className="text-sm mt-2">(Replace with Google Maps iframe later)</p>
-              </div>
-            </div>
+          <div>
+            <MapPin aria-hidden="true" />
+            <h2>Our Location</h2>
+            <address>{business.address}</address>
+            <a className="contact-link" href="https://www.google.com/maps/search/?api=1&query=33.629922%2C73.108875" {...external}>
+              Open in Google Maps <ArrowRight aria-hidden="true" />
+            </a>
           </div>
+          <iframe title="FlairCharmz Location" src={mapUrl} width="100%" loading="lazy"
+            allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
         </div>
       </section>
     </div>
   );
-};
-
-export default Contact;
+}

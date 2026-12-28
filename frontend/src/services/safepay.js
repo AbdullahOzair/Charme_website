@@ -19,16 +19,27 @@ export async function redirectToSafepay(orderNumber) {
 }
 
 export function paymentLabel(order) {
-  if (order.requires_review) return 'Payment under review';
-  if (!order.payment_method) return 'Payment not set up';
-  if (order.payment_method === 'cod') {
-    return order.payment_status === 'succeeded' ? 'Cash on Delivery · Paid' : 'Cash on Delivery · Payment due';
-  }
+  const { method, status } = paymentDetails(order);
+  return method ? method + ' \u00b7 ' + status : status;
+}
+
+export function paymentDetails(order) {
+  const methods = {
+    cod: 'Cash on Delivery', safepay: 'Safepay', raast: 'Raast', stripe: 'Stripe',
+    easypaisa: 'Easypaisa', jazzcash: 'JazzCash',
+  };
   const status = {
     pending: 'Awaiting payment', processing: 'Verifying payment', succeeded: 'Payment verified',
     failed: 'Payment failed', cancelled: 'Payment cancelled', expired: 'Reservation expired',
     refunded: 'Refunded', partial_refund: 'Partially refunded', review: 'Payment under review',
   };
-  const method = order.payment_method === 'raast' ? 'Raast' : order.payment_method === 'safepay' ? 'Safepay' : order.payment_method;
-  return method + ' · ' + (status[order.payment_status] || 'Status unavailable');
+  if (order.payment_method === 'cod') {
+    status.pending = order.status === 'cancelled' ? 'Payment cancelled' : 'Payment due';
+    status.succeeded = 'Paid';
+  }
+  return {
+    method: methods[order.payment_method] || order.payment_method,
+    status: order.requires_review ? 'Payment under review' :
+      status[order.payment_status] || (order.payment_method ? 'Status unavailable' : 'Payment not set up'),
+  };
 }
